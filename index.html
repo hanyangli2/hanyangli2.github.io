@@ -160,6 +160,18 @@
         .room, .desktop { position: absolute; inset: 0; }
         .surround { display: none; }
 
+        /* Lift away from the desk halfway through an ordinary pan. */
+        @media (prefers-reduced-motion: no-preference) {
+            .camera.panning {
+                animation: desk-lift var(--pan-duration) ease-in-out;
+            }
+        }
+
+        @keyframes desk-lift {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-1vh) scale(.94); }
+        }
+
         .camera.tumbling {
             --pan-duration: 3.2s;
             --radius: 72vmax;
@@ -1019,9 +1031,9 @@
     <div class="room">
         <div aria-hidden="true" data-nosnippet class="surround north"><span>hi im a wall</span></div>
         <div aria-hidden="true" data-nosnippet class="surround south"><span>don't look at me</span></div>
-        <div aria-hidden="true" data-nosnippet class="surround east"><span>im wall #3 in harry's website this is such a painful existence</span></div>
+        <div aria-hidden="true" data-nosnippet class="surround east"><span>hi im mr. wall</span></div>
         <div aria-hidden="true" data-nosnippet class="surround west"><span>:P</span></div>
-        <div aria-hidden="true" data-nosnippet class="surround ceiling"><span>hi im mr. ceiling</span></div>
+        <div aria-hidden="true" data-nosnippet class="surround ceiling"><span>im a ceiling in harry's website this is such a painful existence</span></div>
     <div class="desktop">
     <div class="world">
 
@@ -1274,10 +1286,10 @@
         const camera = document.querySelector('.camera');
         const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
         function stopCamera() {
-            camera.classList.remove('entering', 'tumbling');
+            camera.classList.remove('entering', 'tumbling', 'panning');
         }
         camera.addEventListener('animationend', event => {
-            if (event.animationName === 'arrive' || event.animationName === 'tumble') stopCamera();
+            if (event.target === camera || event.animationName === 'tumble') stopCamera();
         });
         motionPreference.addEventListener('change', stopCamera);
 
@@ -1385,7 +1397,9 @@
             if (prev !== page) stopCamera();
             if (!motionPreference.matches) {
                 if (initial && page === 'home') camera.classList.add('entering');
-                if (!initial && page === 'doodles' && prev !== page) camera.classList.add('tumbling');
+                if (!initial && prev !== page) {
+                    camera.classList.add(page === 'doodles' ? 'tumbling' : 'panning');
+                }
             }
             document.body.dataset.page = page;
             document.querySelectorAll('.paper').forEach(p => {
