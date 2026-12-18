@@ -188,27 +188,26 @@
 
         /* The other five inward-facing surfaces fill the view past the horizon. */
         .tumbling .surround {
-            display: block;
+            display: grid;
+            place-items: center;
             position: absolute;
             inset: calc(50% - var(--eye) - 1px);
             backface-visibility: hidden;
             transform: translateZ(var(--eye)) var(--face) translateZ(calc(-1 * var(--eye)));
-            background: radial-gradient(ellipse at 44% 44%, #fff3d9, #d6b994 65%, #b49a7c);
+            background: black;
+            border: 3px solid white;
+            color: white;
+            font: 400 clamp(18px, 4vmin, 54px)/1.25 "Comic Sans MS", "Comic Sans", "Chalkboard SE", cursive;
+            text-align: center;
+            pointer-events: none;
         }
-        .surround svg { display: block; width: 100%; height: 100%; }
-        .south svg { transform: rotate(180deg); }
-        .east svg { transform: rotate(90deg); }
-        .west svg { transform: rotate(-90deg); }
-        .north { --face: rotateX(-90deg); }
-        .south { --face: rotateX(90deg); }
-        .east  { --face: rotateY(-90deg); }
-        .west  { --face: rotateY(90deg); }
-        .tumbling .ceiling {
-            --face: rotateX(180deg);
-            background:
-                radial-gradient(circle, #fff6d7 0 5%, #ecd6b1 6%, #a97950 6.3%, transparent 6.6%),
-                radial-gradient(ellipse, #fff2d2, #dbc3a3 70%, #bca288);
-        }
+        .surround span { max-width: min(74vmin, 24ch); }
+        /* Keep the bottom of each wall's lettering toward the desktop. */
+        .north   { --face: rotateX(-90deg); }
+        .south   { --face: rotateX(90deg) rotateZ(180deg); }
+        .east    { --face: rotateY(-90deg) rotateZ(90deg); }
+        .west    { --face: rotateY(90deg) rotateZ(-90deg); }
+        .ceiling { --face: rotateX(180deg); }
 
         @keyframes tumble {
             0%   { transform: rotateX(0turn) rotateY(0turn); animation-timing-function: ease-in; }
@@ -1004,55 +1003,13 @@
     </script>
 </head>
 <body data-page="home">
-    <svg width="0" height="0" aria-hidden="true" style="position:absolute">
-        <defs>
-            <g id="sunny-window">
-                <defs>
-                <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#78b7da"/><stop offset="1" stop-color="#fff2ce"/></linearGradient>
-                <linearGradient id="pot"><stop stop-color="#f69765"/><stop offset="1" stop-color="#9b4934"/></linearGradient>
-                <path id="leaf" d="M0 0Q-36-58 8-98Q46-30 0 0Z"/>
-                </defs>
-                <path fill="#a4775140" d="M325 276H717L765 761H372Z"/>
-                <rect x="304" y="250" width="392" height="464" fill="#fff9e6"/>
-                <rect x="320" y="265" width="360" height="434" fill="url(#sky)" stroke="#977451" stroke-width="7"/>
-                <circle cx="571" cy="394" r="49" fill="#fff5c9"/>
-                <path fill="#fffdf4" d="M324 451q10-30 42-20q20-48 66-14q41-7 51 34M533 487q20-24 43-17q32-47 64-13q25-6 36 30"/>
-                <path fill="#92ad9e" d="M324 559Q430 465 532 554T676 521V695H324Z"/>
-                <path fill="#507c6a" d="M324 615Q414 557 518 585T676 558V695H324Z"/>
-                <path fill="#345d50" d="M324 627Q350 579 387 615Q453 565 509 636Q566 586 599 621Q635 554 676 608V695H324Z"/>
-                <path stroke="#fff7de" stroke-width="12" d="M500 264V698M320 500H680"/>
-                <path stroke="#453e33" stroke-width="3" fill="none" d="M397 360q9-5 16 4q5-11 15-10m10 25q7-3 11 3q3-8 10-7"/>
-                <path fill="#875537" d="M278 708H722V731H278Z"/><path stroke="#d49e64" stroke-width="9" d="M278 709H722"/>
-                <g transform="translate(414 627)">
-                <path fill="none" stroke="#31593e" stroke-width="5" d="M0 20Q0-68-26-107M0 21Q-32-72-78-64M0 22Q12-64 60-76M0 17L17-107"/>
-                <use href="#leaf" fill="#528859" transform="translate(-26 -103) rotate(-42)"/><use href="#leaf" fill="#28583e" transform="translate(-70 -63) rotate(-66)"/><use href="#leaf" fill="#47784b" transform="translate(15 -99) rotate(10)"/><use href="#leaf" fill="#367051" transform="translate(53 -71) rotate(52)"/><use href="#leaf" fill="#284f3d" transform="translate(-6 -31) rotate(-33)"/><use href="#leaf" fill="#60924f" transform="translate(9 -15) rotate(62)"/><use href="#leaf" fill="#498152" transform="translate(-16 -14) rotate(-84)"/>
-                <path fill="url(#pot)" d="M-48 0H48L34 79H-34Z"/><rect x="-53" y="-4" width="106" height="18" fill="#c76b46" rx="4"/>
-                </g>
-            </g>
-            <g id="reading-shelf">
-                <path fill="#69482b26" d="M310 651H712L772 722H370Z"/>
-                <rect x="417" y="318" width="219" height="278" fill="#644431"/>
-                <rect x="425" y="326" width="203" height="262" fill="#fff7e6"/>
-                <path fill="#efbd8a" d="M445 348H608V562H445Z"/>
-                <circle cx="549" cy="414" r="36" fill="#fef4cb"/>
-                <path fill="#b86c42" d="M445 502L501 422L608 537V562H445Z"/>
-                <path fill="#326059" d="M445 517Q509 528 608 446V562H445Z"/>
-                <path stroke="#71472d" stroke-width="19" d="M290 650H710"/>
-                <path stroke="#ba8458" stroke-width="6" d="M290 642H710"/>
-                <g transform="translate(328 640) rotate(0)"><rect y="-85" width="19" height="85" fill="#355b4c"/><path stroke="#f2d2a2" stroke-width="3" d="M3-15H16M3-22H16"/></g><g transform="translate(348 640) rotate(0)"><rect y="-99" width="19" height="99" fill="#a94f32"/><path stroke="#f2d2a2" stroke-width="3" d="M3-15H16M3-22H16"/></g><g transform="translate(368 640) rotate(0)"><rect y="-113" width="19" height="113" fill="#db9c42"/><path stroke="#f2d2a2" stroke-width="3" d="M3-15H16M3-22H16"/></g><g transform="translate(388 640) rotate(0)"><rect y="-85" width="19" height="85" fill="#456b82"/><path stroke="#f2d2a2" stroke-width="3" d="M3-15H16M3-22H16"/></g><g transform="translate(408 640) rotate(0)"><rect y="-99" width="19" height="99" fill="#82614a"/><path stroke="#f2d2a2" stroke-width="3" d="M3-15H16M3-22H16"/></g><g transform="translate(428 640) rotate(15)"><rect y="-113" width="19" height="113" fill="#b36c49"/><path stroke="#f2d2a2" stroke-width="3" d="M3-15H16M3-22H16"/></g>
-                <path fill="#517d85" d="M575 640q-35-44 3-63l-3-19h34l-4 19q39 18 4 63Z"/>
-                <path stroke="#525d33" stroke-width="3" fill="none" d="M591 558q5-51 44-95M596 558q40-46 73-49"/>
-                <g fill="#e4993d"><circle cx="635" cy="463" r="14"/><circle cx="669" cy="509" r="12"/></g>
-            </g>
-        </defs>
-    </svg>
     <div class="camera">
     <div class="room">
-        <div aria-hidden="true" class="surround north"><svg viewBox="0 0 1000 1000"><use href="#sunny-window"/></svg></div>
-        <div aria-hidden="true" class="surround south"><svg viewBox="0 0 1000 1000"><use href="#reading-shelf"/></svg></div>
-        <div aria-hidden="true" class="surround east"><svg viewBox="0 0 1000 1000"><use href="#sunny-window"/></svg></div>
-        <div aria-hidden="true" class="surround west"><svg viewBox="0 0 1000 1000"><use href="#reading-shelf"/></svg></div>
-        <div aria-hidden="true" class="surround ceiling"></div>
+        <div aria-hidden="true" data-nosnippet class="surround north"><span>hi im a wall</span></div>
+        <div aria-hidden="true" data-nosnippet class="surround south"><span>don't look at me</span></div>
+        <div aria-hidden="true" data-nosnippet class="surround east"><span>im wall #3 in harry's website this is such a painful existence</span></div>
+        <div aria-hidden="true" data-nosnippet class="surround west"><span>:P</span></div>
+        <div aria-hidden="true" data-nosnippet class="surround ceiling"><span>hi im mr. ceiling</span></div>
     <div class="desktop">
     <div class="world">
 
