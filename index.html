@@ -46,8 +46,7 @@
         body {
             font-family: 'HarryHand', 'Times New Roman', Times, serif;
             min-height: 100vh;
-            /* A second wood surface fills the frame when the desk turns edge-on. */
-            background: #6b4c2a url("assets/desk.jpeg") center / 140vmax auto;
+            background-color: #6b4c2a;
         }
 
         /* The world holds the desk surface and every paper. Translating it
@@ -158,30 +157,76 @@
             to   { transform: perspective(var(--lens)) translateY(0) rotateX(0deg) rotateZ(0deg) scale(1); }
         }
 
+        .room, .desktop { position: absolute; inset: 0; }
+        .surround { display: none; }
+
         .camera.tumbling {
             --pan-duration: 2.4s;
+            --eye: 85vmax;
+            perspective: var(--eye);
+        }
+
+        /* Rotate around the projection point, one focal length above the desk.
+           The pan runs independently on the paper layout below. */
+        .tumbling .room {
+            transform-style: preserve-3d;
+            transform-origin: 50% 50% var(--eye);
             animation: tumble var(--pan-duration) linear;
         }
 
-        /* Keep rotation functions in the same order so full turns survive interpolation. */
+        .tumbling .desk {
+            inset: -220vmax;
+            width: auto;
+            height: auto;
+        }
+
+        .tumbling .desktop {
+            transform: translateZ(0);
+            backface-visibility: hidden;
+            clip-path: inset(calc(50% - var(--eye) - 1px));
+        }
+
+        /* The other five inward-facing surfaces fill the view past the horizon. */
+        .tumbling .surround {
+            display: block;
+            position: absolute;
+            inset: calc(50% - var(--eye) - 1px);
+            backface-visibility: hidden;
+            transform: translateZ(var(--eye)) var(--face) translateZ(calc(-1 * var(--eye)));
+            background:
+                linear-gradient(to top, #462d1d 1%, #88603d 2%, transparent 3% 96%, #63452e 97%),
+                repeating-linear-gradient(90deg, #35231024 0 1px, transparent 2px 9%),
+                radial-gradient(ellipse at 35% 30%, #d6b58a, #977350 70%, #66462e);
+        }
+        .north { --face: rotateX(-90deg); }
+        .south { --face: rotateX(90deg); }
+        .east  { --face: rotateY(-90deg); }
+        .west  { --face: rotateY(90deg); }
+        .tumbling .ceiling {
+            --face: rotateX(180deg);
+            background:
+                radial-gradient(circle, #ffe3ab 0 5%, #946037 5.3% 5.8%, #54341e 6%, transparent 7%),
+                radial-gradient(circle, #ffdb9866, transparent 40%),
+                repeating-linear-gradient(90deg, transparent 0 23%, #62432b 23% 25%),
+                radial-gradient(ellipse, #d6b48a, #87664a);
+        }
+
         @keyframes tumble {
-            0%   { transform: perspective(var(--lens)) rotateX(0turn) rotateY(0turn) scale(1);
-                   animation-timing-function: ease-in; }
-            19%  { transform: perspective(var(--lens)) rotateX(1turn) rotateY(0turn) scale(.74); }
-            32%  { transform: perspective(var(--lens)) rotateX(1turn) rotateY(1turn) scale(.58); }
-            44%  { transform: perspective(var(--lens)) rotateX(2turn) rotateY(1turn) scale(.5); }
-            56%  { transform: perspective(var(--lens)) rotateX(2turn) rotateY(2turn) scale(.5); }
-            68%  { transform: perspective(var(--lens)) rotateX(3turn) rotateY(2turn) scale(.58); }
-            81%  { transform: perspective(var(--lens)) rotateX(3turn) rotateY(3turn) scale(.74);
-                   animation-timing-function: ease-out; }
-            100% { transform: perspective(var(--lens)) rotateX(4turn) rotateY(3turn) scale(1); }
+            0%   { transform: rotateX(0turn) rotateY(0turn); animation-timing-function: ease-in; }
+            19%  { transform: rotateX(1turn) rotateY(0turn); }
+            32%  { transform: rotateX(1turn) rotateY(1turn); }
+            44%  { transform: rotateX(2turn) rotateY(1turn); }
+            56%  { transform: rotateX(2turn) rotateY(2turn); }
+            68%  { transform: rotateX(3turn) rotateY(2turn); }
+            81%  { transform: rotateX(3turn) rotateY(3turn); animation-timing-function: ease-out; }
+            100% { transform: rotateX(4turn) rotateY(3turn); }
         }
 
         .camera:is(.entering, .tumbling) .paper,
         .camera:is(.entering, .tumbling) .hotspot { pointer-events: none; }
 
         @media (prefers-reduced-motion: reduce) {
-            .camera.entering, .camera.tumbling, .camera.entering + .desk-light { animation: none; }
+            .camera.entering, .camera.tumbling .room, .camera.entering + .desk-light { animation: none; }
             .world { transition: none; }
         }
 
@@ -963,6 +1008,13 @@
 </head>
 <body data-page="home">
     <div class="camera">
+    <div class="room">
+        <div aria-hidden="true" class="surround north"></div>
+        <div aria-hidden="true" class="surround south"></div>
+        <div aria-hidden="true" class="surround east"></div>
+        <div aria-hidden="true" class="surround west"></div>
+        <div aria-hidden="true" class="surround ceiling"></div>
+    <div class="desktop">
     <div class="world">
 
         <div class="desk"></div>
@@ -1163,6 +1215,8 @@
     </div>
 
     </div>
+    </div>
+    </div>
     <div class="desk-light"></div>
 
     <!-- Drawing sheet -->
@@ -1215,7 +1269,7 @@
             camera.classList.remove('entering', 'tumbling');
         }
         camera.addEventListener('animationend', event => {
-            if (event.target === camera) stopCamera();
+            if (event.animationName === 'arrive' || event.animationName === 'tumble') stopCamera();
         });
         motionPreference.addEventListener('change', stopCamera);
 
