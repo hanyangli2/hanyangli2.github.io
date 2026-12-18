@@ -407,8 +407,23 @@
             height: auto;
         }
 
+        /* Pencil marks anchored to the edges of the individual drawings. */
+        .hotspot::after {
+            position: absolute;
+            color: #777;
+            font-size: clamp(9px, 2cqi, 12px);
+            line-height: 1;
+            pointer-events: none;
+        }
+        .linkedin::after { content: "01" / ""; left: 89%; top: 83%; transform: rotate(8deg); }
+        .apple::after    { content: "02" / ""; right: -4%; top: 15%; transform: rotate(12deg); }
+        .notebook::after { content: "03" / ""; left: 5%; top: 15%; transform: rotate(-15deg); }
+        .cat::after      { content: "04" / ""; left: -4%; top: 24%; transform: rotate(-9deg); }
+        .card::after     { content: "05" / ""; right: 5%; top: 98%; transform: rotate(16deg); }
+        .bird::after     { content: "06" / ""; left: 1%; top: 25%; transform: rotate(-12deg); }
+
         .nav-index {
-            font-size: clamp(9px, 1.96cqi, 12px);
+            font-size: clamp(7.2px, 1.568cqi, 9.6px);
             color: #888;
             letter-spacing: 0.3px;
             font-weight: 400;
