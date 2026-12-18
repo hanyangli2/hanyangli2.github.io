@@ -161,16 +161,18 @@
         .surround { display: none; }
 
         .camera.tumbling {
-            --pan-duration: 2.4s;
-            --eye: 85vmax;
-            perspective: var(--eye);
+            --pan-duration: 3.2s;
+            --radius: 72vmax;
+            --focal: 41vmax;
+            perspective: var(--focal);
+            background: black;
         }
 
-        /* Rotate around the projection point, one focal length above the desk.
-           The pan runs independently on the paper layout below. */
+        /* Move the room relative to the lens. At rest the two translations
+           cancel. In flight the viewpoint rises from the desk into the cube. */
         .tumbling .room {
             transform-style: preserve-3d;
-            transform-origin: 50% 50% var(--eye);
+            transform-origin: 50% 50% var(--radius);
             animation: tumble var(--pan-duration) linear;
         }
 
@@ -183,7 +185,7 @@
         .tumbling .desktop {
             transform: translateZ(0);
             backface-visibility: hidden;
-            clip-path: inset(calc(50% - var(--eye) - 1px));
+            clip-path: inset(calc(50% - var(--radius) - 1px));
         }
 
         /* The other five inward-facing surfaces fill the view past the horizon. */
@@ -191,17 +193,21 @@
             display: grid;
             place-items: center;
             position: absolute;
-            inset: calc(50% - var(--eye) - 1px);
+            inset: calc(50% - var(--radius) - 1px);
             backface-visibility: hidden;
-            transform: translateZ(var(--eye)) var(--face) translateZ(calc(-1 * var(--eye)));
-            background: black;
-            border: 3px solid white;
+            transform: translateZ(var(--radius)) var(--face) translateZ(calc(-1 * var(--radius)));
+            background-color: #000;
+            background-image:
+                linear-gradient(#ffffff20 1px, transparent 1px),
+                linear-gradient(90deg, #ffffff20 1px, transparent 1px);
+            background-size: 12.5% 12.5%;
+            border: 4px solid white;
             color: white;
-            font: 400 clamp(18px, 4vmin, 54px)/1.25 "Comic Sans MS", "Comic Sans", "Chalkboard SE", cursive;
+            font: 400 clamp(24px, 5vmax, 86px)/1.25 "Comic Sans MS", "Comic Sans", "Chalkboard SE", cursive;
             text-align: center;
             pointer-events: none;
         }
-        .surround span { max-width: min(74vmin, 24ch); }
+        .surround span { max-width: min(90vmax, 24ch); text-shadow: 0 0 8px black; }
         /* Keep the bottom of each wall's lettering toward the desktop. */
         .north   { --face: rotateX(-90deg); }
         .south   { --face: rotateX(90deg) rotateZ(180deg); }
@@ -209,13 +215,19 @@
         .west    { --face: rotateY(90deg) rotateZ(-90deg); }
         .ceiling { --face: rotateX(180deg); }
 
+        /* Lens offset, bank, pitch, yaw, then camera travel in room space. */
         @keyframes tumble {
-            0%   { transform: rotateX(0turn) rotateY(0turn); animation-timing-function: ease-in; }
-            10%  { transform: rotateX(.22turn) rotateY(0turn); }
-            36%  { transform: rotateX(1turn) rotateY(0turn); }
-            64%  { transform: rotateX(1turn) rotateY(1turn); }
-            90%  { transform: rotateX(1.78turn) rotateY(1turn); animation-timing-function: ease-out; }
-            100% { transform: rotateX(2turn) rotateY(1turn); }
+            0% { transform: translateZ(calc(var(--focal) - var(--radius))) rotateZ(0deg) rotateX(0deg) rotateY(0deg) translate3d(0vmax, 0vmax, 31vmax); animation-timing-function: ease-in; }
+            9% { transform: translateZ(calc(var(--focal) - var(--radius))) rotateZ(-8deg) rotateX(24deg) rotateY(-7deg) translate3d(3vmax, 2vmax, 10vmax); }
+            20% { transform: translateZ(calc(var(--focal) - var(--radius))) rotateZ(-18deg) rotateX(126deg) rotateY(9deg) translate3d(9vmax, 4vmax, 0vmax); }
+            31% { transform: translateZ(calc(var(--focal) - var(--radius))) rotateZ(-9deg) rotateX(308deg) rotateY(32deg) translate3d(11vmax, -5vmax, -4vmax); }
+            42% { transform: translateZ(calc(var(--focal) - var(--radius))) rotateZ(13deg) rotateX(366deg) rotateY(94deg) translate3d(6vmax, -9vmax, 2vmax); }
+            52% { transform: translateZ(calc(var(--focal) - var(--radius))) rotateZ(22deg) rotateX(377deg) rotateY(213deg) translate3d(-4vmax, -8vmax, 6vmax); }
+            62% { transform: translateZ(calc(var(--focal) - var(--radius))) rotateZ(11deg) rotateX(352deg) rotateY(328deg) translate3d(-11vmax, 1vmax, 0vmax); }
+            73% { transform: translateZ(calc(var(--focal) - var(--radius))) rotateZ(-12deg) rotateX(463deg) rotateY(382deg) translate3d(-7vmax, 7vmax, -6vmax); }
+            84% { transform: translateZ(calc(var(--focal) - var(--radius))) rotateZ(-18deg) rotateX(637deg) rotateY(371deg) translate3d(3vmax, 9vmax, 0vmax); }
+            93% { transform: translateZ(calc(var(--focal) - var(--radius))) rotateZ(-5deg) rotateX(706deg) rotateY(357deg) translate3d(2vmax, 2vmax, 14vmax); animation-timing-function: ease-out; }
+            100% { transform: translateZ(calc(var(--focal) - var(--radius))) rotateZ(0deg) rotateX(720deg) rotateY(360deg) translate3d(0vmax, 0vmax, 31vmax); }
         }
 
         .camera:is(.entering, .tumbling) .paper,
