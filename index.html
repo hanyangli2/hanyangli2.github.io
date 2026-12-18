@@ -45,17 +45,16 @@
 
         body {
             font-family: 'HarryHand', 'Times New Roman', Times, serif;
-            background-color: #6b4c2a;
             min-height: 100vh;
-            perspective: 1400px;
-            perspective-origin: 50% 30%;
+            /* A second wood surface fills the frame when the desk turns edge-on. */
+            background: #6b4c2a url("assets/desk.jpeg") center / 140vmax auto;
         }
 
         /* The world holds the desk surface and every paper. Translating it
            is the camera pan — the desk slides with the papers, sustaining
            the illusion that the papers are physically on the desk. */
         .world {
-            position: fixed;
+            position: absolute;
             top: 50%;
             left: 50%;
             width: 0;
@@ -118,74 +117,71 @@
             box-shadow: 0 18px 40px rgba(40, 25, 10, 0.35),
                         0 6px 12px rgba(40, 25, 10, 0.25);
             transform-origin: 50% 55%;
-            will-change: transform, box-shadow;
-            animation: paper-land 1.25s cubic-bezier(0.55, 0, 0.3, 1) both;
+            transform: translate(var(--rest-tx), var(--rest-ty)) rotate(var(--rest-rx));
             --rest-rx: 0deg;
             --rest-tx: 0px;
             --rest-ty: 0px;
         }
 
-        @keyframes paper-land {
-            0% {
-                transform:
-                    translate3d(140px, -760px, 680px)
-                    rotateX(55deg)
-                    rotateY(-20deg)
-                    rotateZ(-13deg);
-                box-shadow: 0 4px 10px rgba(40, 25, 10, 0.5);
-                opacity: 0;
-            }
-            10% {
-                opacity: 1;
-            }
-            58% {
-                transform:
-                    translate3d(var(--rest-tx), calc(var(--rest-ty) + 5px), 0)
-                    rotateX(-4deg)
-                    rotateY(0deg)
-                    rotateZ(calc(var(--rest-rx) - 3deg));
-                box-shadow: 0 28px 60px rgba(40, 25, 10, 0.55);
-            }
-            70% {
-                transform:
-                    translate3d(var(--rest-tx), calc(var(--rest-ty) - 3px), 0)
-                    rotateX(2deg)
-                    rotateY(0deg)
-                    rotateZ(calc(var(--rest-rx) + 1.6deg));
-                box-shadow: 0 22px 48px rgba(40, 25, 10, 0.42);
-            }
-            82% {
-                transform:
-                    translate3d(var(--rest-tx), var(--rest-ty), 0)
-                    rotateX(-0.8deg)
-                    rotateY(0deg)
-                    rotateZ(calc(var(--rest-rx) - 0.7deg));
-            }
-            92% {
-                transform:
-                    translate3d(var(--rest-tx), var(--rest-ty), 0)
-                    rotateX(0deg)
-                    rotateY(0deg)
-                    rotateZ(calc(var(--rest-rx) + 0.25deg));
-            }
-            100% {
-                transform:
-                    translate3d(var(--rest-tx), var(--rest-ty), 0)
-                    rotateX(0)
-                    rotateY(0)
-                    rotateZ(var(--rest-rx));
-                box-shadow: 0 18px 40px rgba(40, 25, 10, 0.35),
-                            0 6px 12px rgba(40, 25, 10, 0.25);
-            }
+        /* The camera tilts the whole desk while .world handles the route pan. */
+        .camera {
+            position: fixed;
+            inset: 0;
+            transform-origin: 50% 50%;
+            --lens: max(220vh, 115vw);
         }
 
-        /* Hotspots inactive until home paper has landed */
-        body:not(.settled) .paper-home .hotspot {
-            pointer-events: none;
+        .camera.entering {
+            animation: arrive 1.5s linear(0, .0523, .1808, .3483, .5248, .6875, .8208, .9163, .9728, .9963, 1) both;
         }
+
+        .camera.entering .desk {
+            top: -620vh;
+            height: 1240vh;
+            left: -480vw;
+            width: 960vw;
+        }
+
+        .camera.entering + .desk-light {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(165deg, #fff3ce26, transparent 45%, #230e0038),
+                        radial-gradient(ellipse at 48% 54%, transparent 44%, #23100055);
+            animation: fade-light 1.5s linear(0, .0523, .1808, .3483, .5248, .6875, .8208, .9163, .9728, .9963, 1) both;
+        }
+
+        @keyframes fade-light { to { opacity: 0; } }
+
+        @keyframes arrive {
+            from { transform: perspective(var(--lens)) translateY(10vh) rotateX(55deg) rotateZ(-5deg) scale(.45); }
+            to   { transform: perspective(var(--lens)) translateY(0) rotateX(0deg) rotateZ(0deg) scale(1); }
+        }
+
+        .camera.tumbling {
+            --pan-duration: 2.4s;
+            animation: tumble var(--pan-duration) linear;
+        }
+
+        /* Keep rotation functions in the same order so full turns survive interpolation. */
+        @keyframes tumble {
+            0%   { transform: perspective(var(--lens)) rotateX(0turn) rotateY(0turn) scale(1);
+                   animation-timing-function: ease-in; }
+            19%  { transform: perspective(var(--lens)) rotateX(1turn) rotateY(0turn) scale(.74); }
+            32%  { transform: perspective(var(--lens)) rotateX(1turn) rotateY(1turn) scale(.58); }
+            44%  { transform: perspective(var(--lens)) rotateX(2turn) rotateY(1turn) scale(.5); }
+            56%  { transform: perspective(var(--lens)) rotateX(2turn) rotateY(2turn) scale(.5); }
+            68%  { transform: perspective(var(--lens)) rotateX(3turn) rotateY(2turn) scale(.58); }
+            81%  { transform: perspective(var(--lens)) rotateX(3turn) rotateY(3turn) scale(.74);
+                   animation-timing-function: ease-out; }
+            100% { transform: perspective(var(--lens)) rotateX(4turn) rotateY(3turn) scale(1); }
+        }
+
+        .camera:is(.entering, .tumbling) .paper,
+        .camera:is(.entering, .tumbling) .hotspot { pointer-events: none; }
 
         @media (prefers-reduced-motion: reduce) {
-            .portrait-container { animation: none; }
+            .camera.entering, .camera.tumbling, .camera.entering + .desk-light { animation: none; }
             .world { transition: none; }
         }
 
@@ -911,6 +907,7 @@
 
             /* Shift the world up so back links don't sit under the iOS
                Safari bottom toolbar / home indicator. */
+            .camera { transform-origin: 50% calc(42% - env(safe-area-inset-bottom, 0px) / 2); }
             .world {
                 top: calc(42% - env(safe-area-inset-bottom, 0px) / 2);
             }
@@ -965,6 +962,7 @@
     </script>
 </head>
 <body data-page="home">
+    <div class="camera">
     <div class="world">
 
         <div class="desk"></div>
@@ -1164,6 +1162,9 @@
 
     </div>
 
+    </div>
+    <div class="desk-light"></div>
+
     <!-- Drawing sheet -->
     <div class="draw-overlay" id="draw-overlay" role="dialog" aria-modal="true" aria-label="draw a doodle">
         <div class="draw-sheet">
@@ -1201,21 +1202,22 @@
     <div class="cursor-label" id="cursorLabel"></div>
 
     <script>
-        // ===== Drop animation init =====
+        // ===== Desk camera =====
         const portraitContainer = document.querySelector('.portrait-container');
         const rand = (min, max) => Math.random() * (max - min) + min;
         portraitContainer.style.setProperty('--rest-rx', rand(-3.2, 3.2).toFixed(2) + 'deg');
         portraitContainer.style.setProperty('--rest-tx', rand(-8, 8).toFixed(1) + 'px');
         portraitContainer.style.setProperty('--rest-ty', rand(-5, 5).toFixed(1) + 'px');
 
-        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (reducedMotion) {
-            document.body.classList.add('settled');
-        } else {
-            portraitContainer.addEventListener('animationend', () => {
-                document.body.classList.add('settled');
-            }, { once: true });
+        const camera = document.querySelector('.camera');
+        const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+        function stopCamera() {
+            camera.classList.remove('entering', 'tumbling');
         }
+        camera.addEventListener('animationend', event => {
+            if (event.target === camera) stopCamera();
+        });
+        motionPreference.addEventListener('change', stopCamera);
 
         // ===== Camera pan / hash routing =====
         const PAGES = ['home', 'writings', 'ios', 'poker', 'projects', 'doodles'];
@@ -1316,8 +1318,13 @@
             return { page, essay: ESSAY_SLUGS.includes(essay) ? essay : null };
         }
 
-        function setActivePaper(page) {
+        function setActivePaper(page, initial = false) {
             const prev = document.body.dataset.page;
+            if (prev !== page) stopCamera();
+            if (!motionPreference.matches) {
+                if (initial && page === 'home') camera.classList.add('entering');
+                if (!initial && page === 'doodles' && prev !== page) camera.classList.add('tumbling');
+            }
             document.body.dataset.page = page;
             document.querySelectorAll('.paper').forEach(p => {
                 p.classList.toggle('active', p.classList.contains('paper-' + page));
@@ -1402,14 +1409,14 @@
             const { page, essay } = parseHash();
             if (page !== 'home') {
                 document.documentElement.style.setProperty('--pan-duration', '0s');
-                setActivePaper(page);
+                setActivePaper(page, true);
                 requestAnimationFrame(() => {
                     requestAnimationFrame(() => {
                         document.documentElement.style.removeProperty('--pan-duration');
                     });
                 });
             } else {
-                setActivePaper('home');
+                setActivePaper('home', true);
             }
             if (page === 'writings') {
                 if (essay) showEssay(essay);
