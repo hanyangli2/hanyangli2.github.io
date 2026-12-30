@@ -15,9 +15,8 @@
     <meta name="twitter:card" content="summary">
     <link rel="icon" type="image/png" href="/assets/favicon.png">
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="preload" as="image" href="assets/desk.jpeg">
+    <link rel="preload" as="font" href="assets/fonts/HarryHand-Regular.ttf" crossorigin>
     <style>
         @font-face {
             font-family: 'HarryHand';
@@ -130,8 +129,11 @@
             --lens: max(220vh, 115vw);
         }
 
+        .camera.preparing { visibility: hidden; }
+
         .camera.entering {
-            animation: arrive 1.5s linear(0, .0523, .1808, .3483, .5248, .6875, .8208, .9163, .9728, .9963, 1) both;
+            animation: arrive 1.5s ease-in-out both;
+            animation-timing-function: linear(0, .0523, .1808, .3483, .5248, .6875, .8208, .9163, .9728, .9963, 1);
         }
 
         .camera.entering .desk {
@@ -147,7 +149,8 @@
             pointer-events: none;
             background: linear-gradient(165deg, #fff3ce26, transparent 45%, #230e0038),
                         radial-gradient(ellipse at 48% 54%, transparent 44%, #23100055);
-            animation: fade-light 1.5s linear(0, .0523, .1808, .3483, .5248, .6875, .8208, .9163, .9728, .9963, 1) both;
+            animation: fade-light 1.5s ease-in-out both;
+            animation-timing-function: linear(0, .0523, .1808, .3483, .5248, .6875, .8208, .9163, .9728, .9963, 1);
         }
 
         @keyframes fade-light { to { opacity: 0; } }
@@ -266,7 +269,7 @@
             position: absolute;
             border-radius: 50%;
             background: rgba(0, 0, 0, 0);
-            transition: all 0.3s ease;
+            transition: background-color 0.3s ease;
             text-decoration: none;
             display: flex;
             align-items: center;
@@ -280,11 +283,6 @@
 
         .debug-mode .hotspot:hover {
             background: rgba(0, 123, 255, 0.4);
-            transform: scale(1.05);
-        }
-
-        .hotspot:hover {
-            transform: scale(1.05);
         }
 
         .cursor-label {
@@ -1043,6 +1041,16 @@
 </head>
 <body data-page="home">
     <div class="camera">
+        <script>
+            // Hide before the first paint, even if the HTML arrives in chunks.
+            const camera = document.currentScript.parentElement;
+            const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+            if (!motionPreference.matches && (!location.hash || location.hash === '#home')) {
+                camera.classList.add('preparing');
+                // A stalled asset or script must never leave the desk hidden.
+                setTimeout(() => camera.classList.remove('preparing'), 2500);
+            }
+        </script>
     <div class="room">
         <div aria-hidden="true" data-nosnippet class="surround north"><span>hi im a wall</span></div>
         <div aria-hidden="true" data-nosnippet class="surround south"><span>don't look at me</span></div>
@@ -1298,10 +1306,25 @@
         portraitContainer.style.setProperty('--rest-tx', rand(-8, 8).toFixed(1) + 'px');
         portraitContainer.style.setProperty('--rest-ty', rand(-5, 5).toFixed(1) + 'px');
 
-        const camera = document.querySelector('.camera');
-        const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+        async function enterDesk() {
+            if (!camera.classList.contains('preparing')) return;
+            const desk = new Image();
+            desk.src = 'assets/desk.jpeg';
+            try {
+                await Promise.all([
+                    document.querySelector('.portrait-image').decode(),
+                    desk.decode(),
+                    document.fonts.load('16px HarryHand')
+                ]);
+                // Navigation, reduced motion or the timeout can cancel the intro.
+                camera.classList.replace('preparing', 'entering');
+            } catch {
+                camera.classList.remove('preparing');
+            }
+        }
+
         function stopCamera() {
-            camera.classList.remove('entering', 'tumbling', 'panning');
+            camera.classList.remove('preparing', 'entering', 'tumbling', 'panning');
         }
         camera.addEventListener('animationend', event => {
             if (event.target === camera || event.animationName === 'tumble') stopCamera();
@@ -1411,7 +1434,7 @@
             const prev = document.body.dataset.page;
             if (prev !== page) stopCamera();
             if (!motionPreference.matches) {
-                if (initial && page === 'home') camera.classList.add('entering');
+                if (initial && page === 'home') enterDesk();
                 if (!initial && prev !== page) {
                     camera.classList.add(page === 'doodles' ? 'tumbling' : 'panning');
                 }
