@@ -15,7 +15,7 @@
     <meta name="twitter:card" content="summary">
     <link rel="icon" type="image/png" href="/assets/favicon.png">
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-    <link rel="preload" as="image" href="assets/desk.jpeg">
+    <link rel="preload" as="image" href="assets/oak.webp">
     <link rel="preload" as="font" href="assets/fonts/HarryHand-Regular.ttf" crossorigin>
     <style>
         @font-face {
@@ -65,27 +65,12 @@
            enough that the camera never pans off it. */
         .desk {
             position: absolute;
-            top: -300vh;
-            left: -300vw;
-            width: 600vw;
-            height: 600vh;
-            background-image: url('assets/desk.jpeg');
+            background-image: url('assets/oak.webp');
             background-repeat: repeat;
-            background-size: 140vmax auto;
             background-position: center center;
             z-index: 0;
             pointer-events: none;
         }
-
-        /* Papers scattered on the desk — placed close enough that their
-           edges peek into the viewport when the camera is on home, hinting
-           at the spatial layout. Camera pan is the negation of position. */
-        body[data-page="home"]     .world { transform: translate(0, 0); }
-        body[data-page="writings"] .world { transform: translate(68vw, 42vh); }
-        body[data-page="ios"]      .world { transform: translate(-72vw, 42vh); }
-        body[data-page="poker"]    .world { transform: translate(-70vw, -52vh); }
-        body[data-page="projects"] .world { transform: translate(64vw, -52vh); }
-        body[data-page="doodles"]  .world { transform: translate(-5vw, -106vh); }
 
         .paper {
             position: absolute;
@@ -98,27 +83,11 @@
             pointer-events: auto;
         }
 
-        /* Home paper renders above the others so peeking edges appear behind it. */
-        .paper-home     { top: 0;       left: 0;     z-index: 2; }
-        .paper-writings { top: -42vh;   left: -68vw; }   /* upper-left  */
-        .paper-ios      { top: -42vh;   left:  72vw; }   /* upper-right */
-        .paper-poker    { top:  52vh;   left:  70vw; }   /* lower-right */
-        .paper-projects { top:  52vh;   left: -64vw; }   /* lower-left  */
-        .paper-doodles  { top: 106vh;   left:   5vw; }   /* straight down */
-
         /* ===== Home paper (the drawing) ===== */
 
         .portrait-container {
             position: relative;
             container-type: inline-size;
-            width: min(560px, 90vw);
-            box-shadow: 0 18px 40px rgba(40, 25, 10, 0.35),
-                        0 6px 12px rgba(40, 25, 10, 0.25);
-            transform-origin: 50% 55%;
-            transform: translate(var(--rest-tx), var(--rest-ty)) rotate(var(--rest-rx));
-            --rest-rx: 0deg;
-            --rest-tx: 0px;
-            --rest-ty: 0px;
         }
 
         /* The camera tilts the whole desk while .world handles the route pan. */
@@ -136,15 +105,9 @@
             animation-timing-function: linear(0, .0523, .1808, .3483, .5248, .6875, .8208, .9163, .9728, .9963, 1);
         }
 
-        .camera.entering .desk {
-            top: -620vh;
-            height: 1240vh;
-            left: -480vw;
-            width: 960vw;
-        }
-
-        .camera.entering + .desk-light {
-            position: fixed;
+        .camera.entering + .desk-light::after {
+            content: '';
+            position: absolute;
             inset: 0;
             pointer-events: none;
             background: linear-gradient(165deg, #fff3ce26, transparent 45%, #230e0038),
@@ -154,11 +117,6 @@
         }
 
         @keyframes fade-light { to { opacity: 0; } }
-
-        @keyframes arrive {
-            from { transform: perspective(var(--lens)) translateY(10vh) rotateX(55deg) rotateZ(-5deg) scale(.45); }
-            to   { transform: perspective(var(--lens)) translateY(0) rotateX(0deg) rotateZ(0deg) scale(1); }
-        }
 
         .room, .desktop { position: absolute; inset: 0; }
         .surround { display: none; }
@@ -249,7 +207,7 @@
         .camera:is(.entering, .tumbling) .hotspot { pointer-events: none; }
 
         @media (prefers-reduced-motion: reduce) {
-            .camera.entering, .camera.tumbling .room, .camera.entering + .desk-light { animation: none; }
+            .camera.entering, .camera.tumbling .room, .camera.entering + .desk-light::after { animation: none; }
             .world { transition: none; }
         }
 
@@ -353,7 +311,7 @@
 
         .location {
             font-size: clamp(10px, 2.14cqi, 13px);
-            color: #888;
+            color: #666;
             font-weight: 400;
             letter-spacing: 0.2px;
             margin-bottom: 1.6cqi;
@@ -368,7 +326,7 @@
         }
 
         .email a {
-            color: #888;
+            color: #605c55;
             text-decoration: none;
             transition: color 0.2s ease;
         }
@@ -421,15 +379,15 @@
         .bird::after     { content: "06" / ""; left: 1%; top: 25%; transform: rotate(-12deg); }
 
         .nav-index {
-            font-size: clamp(7.2px, 1.568cqi, 9.6px);
-            color: #888;
-            letter-spacing: 0.3px;
+            font-size: clamp(9px, 2cqi, 12px);
+            color: #57534e;
+            letter-spacing: .1px;
             font-weight: 400;
-            line-height: 1.7;
+            line-height: 1.48;
         }
 
         .nav-index a {
-            color: #888;
+            color: inherit;
             text-decoration: none;
             cursor: pointer;
             transition: color 0.2s ease;
@@ -438,14 +396,14 @@
         .nav-index a:hover { color: #1a1a1a; }
 
         .nav-index .num {
-            color: #bbb;
+            color: #716c65;
             font-variant-numeric: tabular-nums;
             margin-right: 4px;
         }
 
         /* ===== Other papers (writings / ios / poker / projects) =====
-           Designed like a typed letterhead: small uppercase header, hairline
-           rule, Cormorant body left-aligned, italic meta lines, back tucked
+           Small uppercase header, hairline rule, left-aligned handwritten
+           body, italic meta lines, back tucked
            bottom-right. */
 
         .sheet {
@@ -654,58 +612,80 @@
             100% { opacity: 1; transform: rotate(var(--dr, 0deg)) scale(1) translateY(0); }
         }
 
-        /* ===== "+ draw", pinned to the sheet's letterhead =====
-           On the paper rather than floating over the viewport: a fixed button
-           at the bottom of the screen sits under iOS Safari's toolbar. Sticky
-           so it stays put however far the board is scrolled. */
-
+        /* Keep the ink and paper grain above both sticky edges of the board. */
+        .sheet-doodles { isolation: isolate; }
         .board-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
             position: sticky;
             top: 0;
-            z-index: 10;
+            z-index: 1;
             background: #fff;
-            padding: 10px 0 16px;
+            padding-bottom: 8px;
         }
-
-        /* The sheet's top padding scrolls with its content, so doodles would
-           slide through the band above the stuck header. Paint over it. */
         .board-head::before {
             content: '';
             position: absolute;
-            left: 0;
-            right: 0;
-            bottom: 100%;
-            height: 80px;
+            inset: -64px 0 100%;
             background: #fff;
         }
-
-        /* Reserve room so a wrapping title never runs under the button. */
-        .sheet-doodles .sheet-title {
-            margin-bottom: 0;
-            padding-right: 84px;
+        .world .sheet .board-head .sheet-title {
+            margin: 0;
+            padding: 0;
+            border: 0;
+            font-size: clamp(15px, 3.7vw, 20px);
+            line-height: 1.2;
+            letter-spacing: 0;
+            text-transform: none;
+            white-space: nowrap;
         }
-
         .add-doodle {
-            position: absolute;
-            right: 0;
-            top: 0;
-            border: 1px solid #1a1a1a;
-            background: #fffdf7;
-            color: #1a1a1a;
-            font-family: 'HarryHand', 'Times New Roman', Times, serif;
-            font-size: 11px;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            padding: 5px 11px;
-            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            min-height: 44px;
+            padding: 0 4px;
+            margin-right: -4px;
+            border: none;
+            background: transparent;
+            color: #86432c;
+            font: 400 clamp(14px, 2.6vw, 16px)/1 'HarryHand', serif;
             cursor: pointer;
-            transform: rotate(-1.5deg);
-            box-shadow: 2px 3px 0 rgba(40, 25, 10, 0.16);
-            transition: background 0.2s ease, color 0.2s ease;
         }
-
-        .add-doodle:hover  { background: #1a1a1a; color: #fff; }
-        .add-doodle:active { transform: rotate(-1.5deg) translate(1px, 1px); box-shadow: none; }
+        .add-doodle svg { width: 1.3em; height: 1.3em; }
+        .add-doodle:hover, .add-doodle:focus-visible { color: #45251b; }
+        .add-doodle:focus-visible { outline: 1px dashed currentColor; outline-offset: 2px; }
+        .board-rule {
+            position: absolute;
+            bottom: 3px;
+            width: 100%;
+            height: 4px;
+            color: #716b60;
+        }
+        .board:has(.board-empty) {
+            flex: 1;
+            display: grid;
+            place-items: center;
+        }
+        .board-empty {
+            font-family: inherit;
+            font-style: normal;
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+            color: #70685d;
+            padding: 0;
+            line-height: 1.5;
+        }
+        .board-empty svg {
+            display: block;
+            margin: 0 auto 12px;
+            width: 105px;
+            height: 56px;
+        }
 
         /* ===== Drawing sheet (modal) ===== */
 
@@ -975,43 +955,136 @@
         }
 
         @media (max-width: 600px) {
-            .portrait-container { width: 380px; max-width: 90vw; }
-            .sheet {
-                padding: 40px 28px;
-                min-height: 70vh;
-                max-height: 80vh;
-            }
-            .sheet .sheet-title { font-size: 24px; }
-
-            /* Shift the world up so back links don't sit under the iOS
-               Safari bottom toolbar / home indicator. */
-            .camera { transform-origin: 50% calc(42% - env(safe-area-inset-bottom, 0px) / 2); }
-            .world {
-                top: calc(42% - env(safe-area-inset-bottom, 0px) / 2);
-            }
-
-            /* Push other papers off-screen on mobile — the peek effect
-               doesn't work when the home paper already fills the viewport. */
-            .paper-writings { top: -100vh; left: -100vw; }
-            .paper-ios      { top: -100vh; left:  100vw; }
-            .paper-poker    { top:  100vh; left:  100vw; }
-            .paper-projects { top:  100vh; left: -100vw; }
-            .paper-doodles  { top:  100vh; left:     0;  }
-
-            body[data-page="writings"] .world { transform: translate(100vw, 100vh); }
-            body[data-page="ios"]      .world { transform: translate(-100vw, 100vh); }
-            body[data-page="poker"]    .world { transform: translate(-100vw, -100vh); }
-            body[data-page="projects"] .world { transform: translate(100vw, -100vh); }
-            body[data-page="doodles"]  .world { transform: translate(0, -100vh); }
-
-            .sheet-doodles { padding: 36px 20px 28px; }
             .draw-sheet { padding: 16px; }
             /* Stack the footer so the name field isn't squeezed to nothing. */
             .draw-foot { flex-wrap: wrap; }
             .draw-foot input { flex-basis: 100%; margin-bottom: 6px; }
             .draw-foot .spacer-grow { flex: 1; }
         }
+        /* One unit is a desk pixel at full size. Keep glyphs native and reflow text
+           inside the paper instead of rasterizing an entire scaled document. */
+        :root {
+            --unit: min(1px, .158vw, .125vh);
+            --page-width: calc(560 * var(--unit));
+            --page-height: calc(700 * var(--unit));
+        }
+        body { background: #bd8a58; }
+        .camera { transform-origin: 50% 50%; }
+        .camera .world { top:50%; left:50%; }
+        .camera .world .desk {
+            /* Keep the grain registered to the same point through every camera move. */
+            inset: auto;
+            width: calc(300vw + 4200px);
+            height: calc(320vh + 4200px);
+            left: calc(-150vw - 2100px);
+            top: calc(-160vh - 2100px);
+            background-size: calc(982 * var(--unit)) auto;
+            background-color: #bc8a5e;
+        }
+        /* Shallow perspective and a finite footprint during arrival. */
+        @keyframes arrive {
+            from { transform: perspective(var(--lens)) translateY(4vh) rotateX(32deg) rotateZ(-4deg) scale(.64); }
+            to { transform: perspective(var(--lens)) translateY(0) rotateX(0deg) rotateZ(0deg) scale(1); }
+        }
+        /* Keep the vignette outside the camera so the zoom never reveals its edges. */
+        .desk-light {
+            position:fixed;
+            inset:0;
+            pointer-events:none;
+            background:
+                linear-gradient(116deg, #fff4db26, transparent 37%, transparent 76%, #39291d14),
+                radial-gradient(ellipse at 31% 26%, transparent 32%, #41281420 100%);
+        }
+        /* Light falls across the grain from the upper left. The oak retains
+           its highlights outside the softly shaded edge of the window. */
+        .camera .world .desk::before {
+            content:'';
+            position:absolute;
+            inset:0;
+            background:linear-gradient(116deg,
+                #ffeac145 43%, #ffefd529 48%, transparent 53%, #40271530 58%);
+        }
+        .world .paper {
+            --curl: 16% 1.2%;
+            width: var(--page-width);
+            height: var(--page-height);
+            transform: translate(-50%,-50%) rotate(var(--angle));
+            border-bottom-right-radius:var(--curl);
+            box-shadow:
+                .4px .9px 0 #c4b7a4, 1px 2px 1.5px #30160370,
+                2px 4px 6px -1px #38190658,
+                6px 10px 16px -5px #44250945;
+        }
+        .world .paper:nth-of-type(odd) { --curl: 9% .65%; }
+        /* A lifted corner casts a longer shadow than the flat edges. */
+        .world .paper::before {
+            content:'';
+            position:absolute;
+            inset: 84% .6% .5% 54%;
+            border-radius: 0 0 18% 50%;
+            box-shadow: 5px 9px 12px #391b0775;
+            transform: rotate(2.4deg);
+            z-index:-1;
+        }
+        .world .paper > .sheet, .world .portrait-container, .world .portrait-image,
+        .world .paper::after { border-bottom-right-radius:var(--curl); }
+        .world .portrait-container, .world .sheet {
+            width:100%;
+            height:100%;
+            min-height:0;
+            max-height:none;
+            transform:none;
+            box-shadow:none;
+            background:#fff;
+        }
+        .world .portrait-container picture, .world .portrait-image { height:100%; }
+        desk-pencil {
+            display:block;
+            position:absolute;
+            width:calc(360 * var(--unit));
+            height:calc(24 * var(--unit));
+            left:calc(-152 * var(--unit));
+            top:calc(-386 * var(--unit));
+            transform:rotate(3.2deg);
+            filter:drop-shadow(1px 2px 1px #48210776) drop-shadow(3px 5px 4px #4d2e1745);
+            pointer-events:none;
+            z-index:2;
+        }
+        .world .sheet {
+            padding:clamp(24px,calc(58 * var(--unit)),58px) clamp(22px,calc(52 * var(--unit)),52px);
+            overscroll-behavior:contain;
+        }
+        .world .sheet-doodles { padding-bottom:36px; }
+        .world .paper::after {
+            content:'';
+            position:absolute;
+            inset:0;
+            pointer-events:none;
+            background:
+                linear-gradient(145deg, transparent 88%, #7050300f 95%, #fff9eb63 99%),
+                radial-gradient(ellipse 75% 15% at 68% 106%, #64442519, transparent),
+                radial-gradient(ellipse 8% 78% at 104% 65%, #5038201c, transparent),
+                linear-gradient(115deg,#ffdb8b12,#b3833905 40%,#63360009),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='144' height='144'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.61 .86' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.052' filter='url(%23n)'/%3E%3C/svg%3E");
+            box-shadow:inset 1px 1px 1px #fff9, inset -1px -1px .6px #b7a48766;
+        }
+        @media (max-width:600px) {
+            .world .sheet-list { gap:14px; }
+            .world .sheet .sheet-title { font-size:20px; margin-bottom:20px; }
+            .world .sheet-item h2 { font-size:18px; }
+        }
+
+        /* Center the camera on the same coordinates used for placement. */
+        .paper-home, body[data-page="home"] .world { --px:0; --py:0; --angle:-1.5deg; }
+        .paper-writings, body[data-page="writings"] .world { --px:-665; --py:-416; --angle:-2.1deg; }
+        .paper-ios, body[data-page="ios"] .world { --px:674; --py:-408; --angle:2.4deg; }
+        .paper-projects, body[data-page="projects"] .world { --px:-672; --py:408; --angle:1.7deg; }
+        .paper-poker, body[data-page="poker"] .world { --px:667; --py:416; --angle:-2.2deg; }
+        .paper-doodles, body[data-page="doodles"] .world { --px:10; --py:820; --angle:1.1deg; }
+        .world { transform:translate(calc(-1 * var(--px) * var(--unit)),calc(-1 * var(--py) * var(--unit))); }
+        .world .paper { left:calc(var(--px) * var(--unit)); top:calc(var(--py) * var(--unit)); }
     </style>
+    <script defer src="assets/desk-models.js"></script>
     <script type="module" src="assets/track.js"></script>
     <script defer src="/_vercel/insights/script.js"></script>
     <script type="application/ld+json">
@@ -1048,7 +1121,9 @@
             if (!motionPreference.matches && (!location.hash || location.hash === '#home')) {
                 camera.classList.add('preparing');
                 // A stalled asset or script must never leave the desk hidden.
-                setTimeout(() => camera.classList.remove('preparing'), 2500);
+                setTimeout(() => {
+                    if (camera.classList.contains('preparing')) camera.classList.remove('preparing');
+                }, 2500);
             }
         </script>
     <div class="room">
@@ -1061,6 +1136,7 @@
     <div class="world">
 
         <div class="desk"></div>
+        <desk-pencil aria-hidden="true"></desk-pencil>
 
         <!-- Home paper -->
         <div class="paper paper-home active">
@@ -1245,8 +1321,17 @@
         <div class="paper paper-doodles">
             <div class="sheet sheet-doodles sheet-rotate" style="--sheet-rx: 0.7deg;" id="board-sheet">
                 <div class="board-head">
-                    <h2 class="sheet-title">Doodle Board</h2>
-                    <button class="add-doodle" id="add-doodle">+ draw</button>
+                    <h2 class="sheet-title">doodle board</h2>
+                    <button class="add-doodle" id="add-doodle" type="button" aria-haspopup="dialog">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+                            <path d="M4 19.8 5.6 14 16.9 2.8Q18 1.9 19.8 3.8T21 6.6L9.5 18.1Z M5.6 14q2.4.6 3.9 4.1M15 5l4 3.7M7.8 15.7l8.9-9"/>
+                            <path d="M3 21q5-1.5 10-.2t8-.1" stroke-width="1"/>
+                        </svg>
+                        draw
+                    </button>
+                    <svg class="board-rule" viewBox="0 0 440 4" preserveAspectRatio="none" aria-hidden="true">
+                        <path d="M0 2.4Q79 .8 187 1.8T440 1Q356 3.6 187 2.8T0 2.4" fill="currentColor"/>
+                    </svg>
                 </div>
                 <div class="board" id="board">
                     <div class="board-status">loading the board…</div>
@@ -1300,16 +1385,10 @@
 
     <script>
         // ===== Desk camera =====
-        const portraitContainer = document.querySelector('.portrait-container');
-        const rand = (min, max) => Math.random() * (max - min) + min;
-        portraitContainer.style.setProperty('--rest-rx', rand(-3.2, 3.2).toFixed(2) + 'deg');
-        portraitContainer.style.setProperty('--rest-tx', rand(-8, 8).toFixed(1) + 'px');
-        portraitContainer.style.setProperty('--rest-ty', rand(-5, 5).toFixed(1) + 'px');
-
         async function enterDesk() {
             if (!camera.classList.contains('preparing')) return;
             const desk = new Image();
-            desk.src = 'assets/desk.jpeg';
+            desk.src = 'assets/oak.webp';
             try {
                 await Promise.all([
                     document.querySelector('.portrait-image').decode(),
@@ -1441,7 +1520,10 @@
             }
             document.body.dataset.page = page;
             document.querySelectorAll('.paper').forEach(p => {
-                p.classList.toggle('active', p.classList.contains('paper-' + page));
+                const active = p.classList.contains('paper-' + page);
+                p.classList.toggle('active', active);
+                // A clipped sheet can still receive keyboard focus and scroll the camera.
+                p.inert = !active;
             });
             // Panning away from the board dismisses the drawing sheet, so it
             // can't hover over an unrelated paper.
@@ -1924,7 +2006,15 @@
                 boardEl.innerHTML = '';
                 boardEl.style.height = '';
                 if (!entries.length) {
-                    boardEl.innerHTML = '<div class="board-empty">nothing pinned up yet — be the first</div>';
+                    boardEl.innerHTML = `
+                        <button type="button" class="board-empty" aria-haspopup="dialog">
+                            <svg viewBox="0 0 105 56" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path stroke-dasharray="3 4" d="M3 47C32 57 47 24 31 25S24 55 60 32"/>
+                                <path d="M51 20 101 4 84 39 71 30 62 37 64 26Z M64 26 101 4 68 28 62 37 M68 28 71 30"/>
+                            </svg>
+                            leave the first doodle
+                        </button>`;
+                    boardEl.querySelector('.board-empty').addEventListener('click', openDraw);
                     return;
                 }
                 entries.forEach(e => boardEl.appendChild(e.el));
@@ -2633,6 +2723,22 @@
         // Deep link straight to #doodles — load now that the board's state
         // above has been initialized.
         if (document.body.dataset.page === 'doodles') loadBoard();
+
+        // The optional pet never competes with the opening scene for bandwidth.
+        window.addEventListener('load', () => {
+            if (new URLSearchParams(location.search).get('hamster') === 'off') return;
+            function loadPet() {
+                if (motionPreference.matches || navigator.connection?.saveData) return;
+                if (camera.matches('.preparing, .entering, .panning, .tumbling')) {
+                    setTimeout(loadPet, 250);
+                    return;
+                }
+                const script = document.createElement('script');
+                script.src = 'assets/hamster.js';
+                document.head.append(script);
+            }
+            setTimeout(loadPet, 300);
+        }, { once: true });
 
     </script>
 </body>

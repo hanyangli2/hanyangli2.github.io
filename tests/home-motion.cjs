@@ -11,13 +11,13 @@ async function check(browser, mode) {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     const gate = Promise.withResolvers();
-    const delayed = { desk: 'desk.jpeg', font: '.ttf' }[mode] || 'me.webp';
+    const delayed = { desk: 'oak.webp', font: '.ttf' }[mode] || 'me.webp';
     await page.route('**/*', route => {
         const { origin, pathname } = new URL(route.request().url());
-        if (origin !== 'http://home.test' || !/^\/(index\.html|me\.webp|assets\/(desk\.jpeg|fonts\/HarryHand-Regular\.ttf))$/.test(pathname))
+        if (origin !== 'http://home.test' || !/^\/(index\.html|me\.webp|assets\/(desk-models\.js|oak\.webp|fonts\/HarryHand-Regular\.ttf))$/.test(pathname))
             return route.fulfill({ status: 204 });
         const serve = () => route.fulfill({ path: path.join(__dirname, '..', pathname) });
-        if (pathname.endsWith('desk.jpeg') && mode === 'failure') return route.abort();
+        if (pathname.endsWith('oak.webp') && mode === 'failure') return route.abort();
         if (pathname.endsWith(delayed) && mode !== 'failure') return gate.promise.then(serve);
         return serve();
     });
@@ -36,7 +36,17 @@ async function check(browser, mode) {
     if (mode === 'interrupt') await page.evaluate(() => location.hash = 'projects');
     if (mode === 'interrupt' || mode === 'deep') await page.waitForSelector('body[data-page="projects"]');
     gate.resolve();
-    if (zoom) await page.waitForFunction(() => window.starts === 1, null, { timeout: 4000 });
+    if (zoom) {
+        await page.waitForFunction(() => window.starts === 1, null, { timeout: 4000 });
+        const lighting = await page.evaluate(() => {
+            const light = document.querySelector('.desk-light');
+            const rect = light.getBoundingClientRect();
+            return !light.closest('.camera') && rect.width === innerWidth && rect.height === innerHeight &&
+                getComputedStyle(light).backgroundImage !== 'none' &&
+                getComputedStyle(document.querySelector('.desktop'),'::before').backgroundImage === 'none';
+        });
+        assert.ok(lighting, 'vignette must cover the viewport throughout the zoom');
+    }
     await page.waitForSelector('.camera:not(.entering):not(.panning):visible', { timeout: 4000 });
     await page.waitForTimeout(200);
     assert.equal(await page.evaluate(() => window.starts), Number(zoom));
