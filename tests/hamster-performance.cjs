@@ -332,12 +332,13 @@ async function checkContext(browser,url) {
         } else {
             assert.ok(await pet.evaluate(el=>{
                 const area=document.querySelector('.station.active,.paper-writings.active');
-                const scale=el.getBoundingClientRect().width/el.offsetWidth;
+                const scale=parseFloat(getComputedStyle(document.querySelector('.paper-home')).width)/560;
+                const footprint=parseFloat(getComputedStyle(area).getPropertyValue('--note-scale'))||1;
                 const path=el.getAnimations().find(a=>a.effect.getKeyframes().length>2);
                 return path.effect.getKeyframes().every(f=>{
                     const m=new DOMMatrix(f.transform);
-                    return Math.abs((m.e+40)*scale-area.offsetLeft)>area.offsetWidth/2 ||
-                        Math.abs((m.f+40)*scale-area.offsetTop)>area.offsetHeight/2;
+                    return Math.abs((m.e+40)*scale-area.offsetLeft)>area.offsetWidth*footprint/2 ||
+                        Math.abs((m.f+40)*scale-area.offsetTop)>area.offsetHeight*footprint/2;
                 });
             }), 'walk avoids '+route);
         }

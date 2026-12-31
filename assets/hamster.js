@@ -32,9 +32,10 @@
     function quietArea() {
         const area = document.body.classList.contains('reading') ? world.querySelector('.paper-writings') :
             document.body.dataset.page==='draw' ? world.querySelector('.station') : null;
+        const scale = area ? parseFloat(getComputedStyle(area).getPropertyValue('--note-scale')) || 1 : 1;
         quiet = area && {
             x:area.offsetLeft/unit, y:area.offsetTop/unit,
-            w:area.offsetWidth/(2*unit)+52, h:area.offsetHeight/(2*unit)+52
+            w:area.offsetWidth*scale/(2*unit)+52, h:area.offsetHeight*scale/(2*unit)+52
         };
     }
     function resize() {
@@ -404,17 +405,18 @@
         stop();
         const origin = world.getBoundingClientRect();
         pet.dataset.action = 'kick';
+        const pixels = pet.getBoundingClientRect().width / size;
         const margin = size*.58;
-        const reach = Math.min(size*6, Math.min(innerWidth,innerHeight)*.72/unit);
-        from = {x:(from.x-origin.x)/unit,y:(from.y-origin.y)/unit};
-        const left = -origin.x/unit, top = -origin.y/unit;
+        const reach = Math.min(size*6, Math.min(innerWidth,innerHeight)*.72/pixels);
+        from = {x:(from.x-origin.x)/pixels,y:(from.y-origin.y)/pixels};
+        const left = -origin.x/pixels, top = -origin.y/pixels;
         // Reject outward throws near edges instead of pinning landings to the border.
         let dest = from;
         for (let i=0; i<24; i++) {
             const angle = random(0,tau), length = random(.6,1)*reach;
             const p = {
-                x:clamp(from.x+length*Math.cos(angle),left+margin,left+innerWidth/unit-margin),
-                y:clamp(from.y+length*Math.sin(angle),top+margin,top+innerHeight/unit-margin)
+                x:clamp(from.x+length*Math.cos(angle),left+margin,left+innerWidth/pixels-margin),
+                y:clamp(from.y+length*Math.sin(angle),top+margin,top+innerHeight/pixels-margin)
             };
             if (distance(from,p)>distance(from,dest)) dest = p;
             if (distance(from,dest)>.5*reach) break;
@@ -454,7 +456,7 @@
     function hit(e) {
         if (pet.hidden || suspended || document.body.dataset.page==='overview' || camera.matches('.panning,.tumbling')) return false;
         const rect = body.getBoundingClientRect();
-        return Math.hypot(e.clientX-rect.x-rect.width/2,e.clientY-rect.y-rect.height/2) <= unit*size*.39;
+        return Math.hypot(e.clientX-rect.x-rect.width/2,e.clientY-rect.y-rect.height/2) <= rect.width*.39;
     }
     let tapped = false;
     document.addEventListener('pointerdown', e => {

@@ -872,14 +872,17 @@
         }
 
         /* A sticky note and a torn color sample on the oak. */
-        .station, body[data-page="draw"] .world { --px:648; --py:1300; }
+        .station, body[data-page="draw"] .world { --px:526; --py:1010; }
+        body[data-page="draw"] .desktop { transform:scale(var(--draw-zoom)); }
+        /* Rasterize the ink and controls at the final camera resolution. */
+        body[data-page="draw"] .world { will-change:auto; }
         .station {
             position:absolute;
             left:calc(var(--px) * var(--unit));
             top:calc(var(--py) * var(--unit));
-            transform:translate(-50%,-50%);
+            transform:translate(-50%,-50%) scale(var(--note-scale));
             z-index:1;
-            --side:min(500px, 87vw, calc(100dvh - 222px));
+            --side:min(352px, 82vw, calc(100dvh - 222px));
             width:var(--side);
             color:#311c11;
             font-size:clamp(17px, 2vw, 20px);
@@ -1025,10 +1028,8 @@
             font-size:16px;
         }
         @media (max-height:510px) and (min-width:550px) {
-            /* Leave room for the controls beside the note on short screens. */
-            .station, body[data-page="draw"] .world { --px:1110; }
             .station {
-                --side:min(calc(100dvh - 46px), calc(100vw - 300px));
+                --side:min(352px, calc(100dvh - 46px), calc(100vw - 300px));
                 display:grid;
                 grid-template-columns:var(--side) 244px;
                 width:auto;
@@ -1803,11 +1804,20 @@
             sheet.dataset.visit = PAGES.find(page => sheet.classList.contains('paper-' + page));
         }
 
-        // Fit the actual desk bounds, including the wider landscape drawing tools.
+        // A 3-inch square beside an 8½-inch-wide sheet. Size the tools at
+        // drawing resolution, then move the camera closer to use them.
+        const note = station.querySelector('.note');
         function fitDesk() {
+            const paperWidth = parseFloat(getComputedStyle(papers[0]).width);
+            const scale = (paperWidth * 3 / 8.5) / parseFloat(getComputedStyle(note).width);
+            station.style.setProperty('--note-scale', scale);
+            desktop.style.setProperty('--draw-zoom', 1 / scale);
             if (document.body.dataset.page !== 'overview') return;
-            const unit = parseFloat(getComputedStyle(papers[0]).width) / 560;
-            const objects = [...papers, station];
+            const unit = paperWidth / 560;
+            const objects = [...papers, {
+                offsetLeft:station.offsetLeft, offsetTop:station.offsetTop,
+                offsetWidth:station.offsetWidth * scale, offsetHeight:station.offsetHeight * scale
+            }];
             const left = Math.min(...objects.map(el => el.offsetLeft - el.offsetWidth/2));
             const right = Math.max(...objects.map(el => el.offsetLeft + el.offsetWidth/2));
             const top = Math.min(...objects.map(el => el.offsetTop - el.offsetHeight/2));
@@ -1818,6 +1828,7 @@
                 desktop.clientWidth / (right-left), desktop.clientHeight / (bottom-top)));
         }
         window.addEventListener('resize', fitDesk);
+        fitDesk();
 
         function setActivePaper(page, initial = false) {
             const prev = document.body.dataset.page;

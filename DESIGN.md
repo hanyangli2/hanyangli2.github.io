@@ -49,7 +49,7 @@ Watch the desk for a full minute while trying to read something. Anything that r
 
 ## A place to draw
 
-Drawing has its own spot on the wood beside the doodle board.
+Drawing has its own spot on the wood beside the doodle board. Keep the note in proportion to the page, like a 3-inch square next to an 8½-inch sheet. Move closer to draw.
 
 1. **Arrive.** Tap the little pencil beside “draw.” The camera slides a short distance. A corner of the board stays in view where space permits. A pale butter-yellow sticky note is waiting on the wood.
 2. **Make a mark.** The whole note takes ink immediately. Five little daubs along one edge form the palette. A fine ring identifies the current ink. Start with graphite. Keep the note square so the sketch fits the existing board.

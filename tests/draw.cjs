@@ -20,6 +20,18 @@ async function check(browser, origin, width, height, touch, reduce) {
     const press = selector => touch ? page.tap(selector) : page.click(selector);
     await page.goto(origin+'/#doodles');
     await page.waitForSelector('.board-empty, .doodle');
+    const ratio = () => page.evaluate(() => {
+        const note = document.querySelector('.note');
+        const sheet = document.querySelector('.paper-doodles');
+        // Compare the sides, excluding the extra width of the rotated corners.
+        function side(el) {
+            const m = new DOMMatrix(getComputedStyle(el).transform);
+            const aspect = el.offsetHeight/el.offsetWidth;
+            return el.getBoundingClientRect().width / (Math.abs(m.a) + aspect*Math.abs(m.c));
+        }
+        return side(note)/side(sheet);
+    });
+    assert.ok(Math.abs(await ratio() - 3/8.5)<.001);
     const before = await page.locator('.doodle').count();
     await press(before ? '#add-doodle' : '.board-empty');
     await page.waitForURL('**/#draw');
@@ -28,6 +40,7 @@ async function check(browser, origin, width, height, touch, reduce) {
         await Promise.all(document.querySelector('.world').getAnimations().map(a => a.finished));
     });
     await settle();
+    assert.ok(Math.abs(await ratio() - 3/8.5)<.001);
     const bounds = await page.evaluate(() => {
         const rect = s => document.querySelector(s).getBoundingClientRect();
         const box = rect('.station');
@@ -40,6 +53,7 @@ async function check(browser, origin, width, height, touch, reduce) {
     assert.ok(await page.isHidden('#pin-btn'));
     await press('[aria-label="blue"]');
     const r = await page.locator('canvas#draw-canvas').boundingBox();
+    assert.ok(r.width >= 240 && r.width <= 365, 'usable drawing size');
     const x = Math.round(r.x+r.width*.3), y = Math.round(r.y+r.height*.35);
     if (touch) {
         const session = await page.context().newCDPSession(page);
