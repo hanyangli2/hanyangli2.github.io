@@ -33,7 +33,7 @@
         }
 
         :root {
-            --pan-duration: 1s;
+            --pan-duration: .68s;
             --pan-easing: cubic-bezier(0.65, 0, 0.3, 1);
         }
 
@@ -75,12 +75,21 @@
         .paper {
             position: absolute;
             transform: translate(-50%, -50%);
-            pointer-events: none;
             z-index: 1;
         }
 
-        .paper.active {
-            pointer-events: auto;
+        /* Exposed sheets act as a single destination. Only the sheet in
+           focus lets visitors interact with individual links or scroll. */
+        .paper:not(.active), .station:not(.active) { cursor:zoom-in; }
+        .paper:not(.active) > *, .station:not(.active) > * { pointer-events:none; }
+        .desktop { cursor:zoom-out; }
+        .paper.active, .station.active { cursor:auto; }
+        .station.active { z-index:5; }
+        body[data-page="overview"] .room { cursor:zoom-in; }
+        body[data-page="overview"] .desktop { cursor:zoom-in; transform:scale(var(--desk-scale)); }
+        body[data-page="overview"] .world { --px:var(--center-x); --py:var(--center-y); }
+        @media (prefers-reduced-motion:no-preference) {
+            .desktop { transition:transform var(--pan-duration) var(--pan-easing); }
         }
 
         /* ===== Home paper (the drawing) ===== */
@@ -101,7 +110,7 @@
         .camera.preparing { visibility: hidden; }
 
         .camera.entering {
-            animation: arrive 1.5s ease-in-out both;
+            animation: arrive 1.15s ease-in-out both;
             animation-timing-function: linear(0, .0523, .1808, .3483, .5248, .6875, .8208, .9163, .9728, .9963, 1);
         }
 
@@ -335,14 +344,12 @@
 
         /* The green Bart from the doodle board, redrawn in the portrait's
            ink — a speck in the top-right corner, easter-egg sized like the
-           secret button opposite him. The padding pads the hit target out
-           to ~4% of the paper so he stays hoverable/tappable; the SVG
-           stroke-width is tuned to keep him legible this small. */
+           secret button opposite him. Padding keeps a small drawing tappable. */
         .doodle-hint {
-            top: 3%;
-            right: 3%;
-            width: 4%;
-            padding: 1.25%;
+            width: 9%;
+            padding: 2.8%;
+            top: 1%;
+            right: 1%;
         }
 
         .doodle-hint svg {
@@ -379,21 +386,33 @@
         .bird::after     { content: "06" / ""; left: 1%; top: 25%; transform: rotate(-12deg); }
 
         .nav-index {
-            font-size: clamp(9px, 2cqi, 12px);
-            color: #57534e;
+            font-size: clamp(11px, 2.65cqi, 15px);
+            color: #403a35;
             letter-spacing: .1px;
             font-weight: 400;
             line-height: 1.48;
         }
 
+        .nav-index br { display:none; }
         .nav-index a {
+            display:block;
+            line-height:clamp(18px, 5.6cqi, 26px);
             color: inherit;
             text-decoration: none;
             cursor: pointer;
             transition: color 0.2s ease;
         }
 
-        .nav-index a:hover { color: #1a1a1a; }
+        .nav-index a:hover, .nav-index a.marked, .hotspot.marked::after,
+        .nav-index a:is(:hover,.marked) .num { color:#993923; }
+        .nav-index a:is(:hover,.marked) { text-decoration:underline; text-underline-offset:3px; }
+        @container (max-width: 360px) {
+            .info { bottom:3.5%; }
+            .name { font-size:3.4cqi; }
+            .title, .location { font-size:2.95cqi; }
+            .email { font-size:2.6cqi; }
+            .nav-index a { line-height:5.9cqi; }
+        }
 
         .nav-index .num {
             color: #716c65;
@@ -496,45 +515,68 @@
         .sheet .back a { cursor: pointer; }
         .sheet .back a:hover { color: #1a1a1a; }
 
-        /* Essay reader (inline within writings paper) */
-        .essay-view { display: none; flex-direction: column; flex: 1; }
-        .essay-view.active { display: flex; }
-        .writings-list.hidden-by-essay { display: none; }
-
-        .essay-view .essay-title {
-            font-family: 'HarryHand', 'Times New Roman', Times, serif;
-            font-weight: 400;
-            font-size: 28px;
-            line-height: 1.2;
-            margin-bottom: 4px;
-            color: #1a1a1a;
-            /* Keep the essay title distinct from the .sheet-title letterhead style. */
-            text-transform: none;
-            letter-spacing: 0;
-            border-bottom: none;
-            padding-bottom: 0;
+        /* Lift the manuscript without moving the rest of the desk. */
+        .essay-view, .writings-list.hidden-by-essay { display:none; }
+        .essay-view.active { display:block; }
+        .reading .world .paper-writings {
+            width:min(720px, 100vw - clamp(20px, 6vw, 80px));
+            height:min(1040px, 100dvh - clamp(24px, 5dvh, 56px));
+            transform:translate(-50%,-50%) rotate(0deg);
+            z-index:5;
+            box-shadow:1px 2px 2px #38190675, 8px 16px 34px #32160461;
         }
-
-        .essay-view .essay-date {
-            font-family: 'HarryHand', 'Times New Roman', Times, serif;
-            font-size: 12px;
-            font-style: italic;
-            color: #888;
-            letter-spacing: 0.04em;
-            margin-bottom: 24px;
-            padding-bottom: 16px;
-            border-bottom: 1px solid #e6e2dc;
+        .reading .world .paper-writings .sheet {
+            padding:0 clamp(20px, 7vw, 76px) 54px;
+            background:#fffef9;
+            outline:none;
+            scrollbar-width:thin;
+            scrollbar-color:#602d0c33 transparent;
         }
-
+        /* Let the last line slip into the margin as it scrolls off the page. */
+        .reading .writings-content::after {
+            content:'';
+            position:absolute;
+            inset:auto 0 0;
+            height:36px;
+            background:linear-gradient(transparent, #fffef9 85%);
+            border-bottom-right-radius:var(--curl);
+            pointer-events:none;
+        }
+        .reading .world .paper:not(.paper-writings)::after {
+            background:#79532630;
+        }
+        .essay-margin {
+            position:sticky;
+            top:0;
+            background:linear-gradient(#fffef9 79%, transparent);
+            padding:6px 0 14px;
+            margin-bottom:clamp(6px, 3dvh, 32px);
+            color:#684d37;
+            font-size:15px;
+        }
+        .essay-margin a { display:inline-flex; align-items:center; min-height:44px; }
+        .essay-title {
+            font-size:clamp(28px, 4vw, 36px);
+            font-weight:400;
+            line-height:1.18;
+            text-wrap:balance;
+        }
+        .essay-date {
+            color:#785941;
+            font-size:14px;
+            margin:8px 0 28px;
+            padding-bottom:16px;
+            border-bottom:1px solid #67462730;
+        }
         .essay-body {
-            font-family: 'HarryHand', 'Times New Roman', Times, serif;
-            font-size: 17px;
-            line-height: 1.7;
-            color: #1a1a1a;
+            font-family:Charter, 'Bitstream Charter', 'Sitka Text', Georgia, serif;
+            font-size:clamp(18px, 2.1vw, 20px);
+            line-height:1.63;
+            color:#29231d;
+            overflow-wrap:anywhere;
         }
-
-        .essay-body p { margin: 0; }
-        .essay-body p:not(:last-child) { margin-bottom: 14px; }
+        .essay-body p:not(:last-child) { margin-bottom:1em; }
+        .essay-body a[data-essay] { text-decoration:underline; text-underline-offset:3px; }
 
         /* Match Tailwind spacing classes so essays preserve their original
            paragraph rhythm without Tailwind being loaded. */
@@ -687,21 +729,6 @@
             height: 56px;
         }
 
-        /* ===== Drawing sheet (modal) ===== */
-
-        .draw-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(30, 20, 10, 0.55);
-            display: none;
-            align-items: center;
-            justify-content: center;
-            z-index: 1100;
-            padding: 16px;
-        }
-
-        .draw-overlay.open { display: flex; }
-
         /* ===== Penance (the guard's sentencing) =====
            Full blackout above everything, judgment cards fading through,
            then the typed-line ritual. Only opacity ever changes, so the
@@ -725,6 +752,17 @@
 
         .penance.open { opacity: 1; pointer-events: auto; }
 
+        #penance-exit {
+            position:absolute;
+            top:12px;
+            right:12px;
+            padding:14px;
+            border:none;
+            background:none;
+            color:#eee6db;
+            cursor:pointer;
+            font:18px HarryHand, serif;
+        }
         .penance-card {
             font-family: 'HarryHand', 'Times New Roman', Times, serif;
             font-size: clamp(42px, 11vw, 110px);
@@ -833,133 +871,177 @@
             .penance-line .pch.next { animation: none; }
         }
 
-        .draw-sheet {
-            background: #ffffff;
-            padding: 22px;
-            box-shadow: 0 26px 60px rgba(20, 12, 4, 0.5);
-            transform: rotate(-0.8deg);
-            max-height: 96vh;
-            overflow-y: auto;
+        /* A sticky note and a torn color sample on the oak. */
+        .station, body[data-page="draw"] .world { --px:648; --py:1300; }
+        .station {
+            position:absolute;
+            left:calc(var(--px) * var(--unit));
+            top:calc(var(--py) * var(--unit));
+            transform:translate(-50%,-50%);
+            z-index:1;
+            --side:min(500px, 87vw, calc(100dvh - 222px));
+            width:var(--side);
+            color:#311c11;
+            font-size:clamp(17px, 2vw, 20px);
         }
 
-        .draw-sheet h2 {
-            font-size: 11px;
-            font-weight: 500;
-            letter-spacing: 0.22em;
-            text-transform: uppercase;
-            color: #1a1a1a;
-            padding-bottom: 10px;
-            border-bottom: 1px solid #1a1a1a;
-            margin-bottom: 16px;
+        .station button, .station input {
+            font:inherit;
+            color:inherit;
+            background:none;
+            border:0;
+            min-height:44px;
         }
-
-        /* Square by construction — the board assumes a 1:1 drawing. */
+        .station button { cursor:pointer; }
+        .station button:hover { text-decoration:underline; text-underline-offset:4px; }
+        .station [hidden] { display:none; }
+        .station button:disabled { opacity:.3; cursor:default; }
+        .station :focus-visible { outline:2px dashed #432614; outline-offset:2px; }
+        .draw-nav, .draw-foot {
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            gap:10px;
+        }
+        .draw-nav { margin-bottom:10px; }
+        .draw-nav svg { width:1.45em; vertical-align:middle; }
+        #undo-btn {
+            min-width:44px;
+            display:grid;
+            place-items:center;
+            position:relative;
+            margin-left:4px;
+        }
+        #undo-btn::before {
+            content:'';
+            position:absolute;
+            left:0;
+            height:23px;
+            border-left:1px solid #45251440;
+        }
+        .station .post {
+            position:relative;
+            color:#fff9df;
+            padding:0 17px;
+            white-space:nowrap;
+            isolation:isolate;
+        }
+        .post::before {
+            content:'';
+            position:absolute;
+            inset:2px 0;
+            background:#843327;
+            transform:rotate(-1deg);
+            z-index:-1;
+            clip-path:polygon(0 4%,100% 0,99% 97%,1% 100%);
+        }
+        .note {
+            position:relative;
+            transform:rotate(-1.6deg);
+            border-radius:0 0 15% 0 / 0 0 1.8% 0;
+            box-shadow:0 1px 1px #713f1799, 1px 3px 5px #43230555;
+        }
+        .note::before {
+            content:'';
+            position:absolute;
+            inset:80% 1% 1% 37%;
+            transform:rotate(2deg);
+            box-shadow:4px 9px 12px #3d1d0999;
+            z-index:-1;
+        }
         .draw-canvas {
-            display: block;
-            width: min(420px, 78vw, 60vh);
-            aspect-ratio: 1 / 1;
-            background: #fffdf7;
-            border: 1px solid #e6e2dc;
-            touch-action: none;
-            cursor: crosshair;
+            display:block;
+            width:100%;
+            aspect-ratio:1;
+            border-radius:inherit;
+            background:
+                linear-gradient(#dfac221f 0 10%, transparent 14%),
+                linear-gradient(145deg,transparent 88%, #c1a64226 96%, #fffacd 100%),
+                linear-gradient(112deg,#fff8ac,#ffef91 72%,#ffed92);
+            box-shadow:inset 1px 1px #ffffda8c, inset -1px -1px #8f6e2329;
+            touch-action:none;
+            cursor:crosshair;
         }
-
         .draw-tools {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-top: 14px;
+            position:relative;
+            display:flex;
+            width:fit-content;
+            margin:0 auto;
+            padding:3px 9px;
+            transform:rotate(1.4deg);
+            filter:drop-shadow(1px 2px 1px #47260a75);
         }
-
-        .swatch {
-            width: 26px;
-            height: 26px;
-            border: 1px solid rgba(0, 0, 0, 0.12);
-            border-radius: 50%;
-            padding: 0;
-            cursor: pointer;
-            background: var(--c);
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        .draw-tools::before {
+            content:'';
+            position:absolute;
+            inset:0;
+            background:linear-gradient(105deg,#fffbee,#f6f0df);
+            clip-path:polygon(1% 0,99% 0,98.6% 9%,100% 20%,99% 24%,99.6% 50%,99% 66%,100% 88%,99.4% 100%,0 100%,1% 82%,.3% 67%,1.2% 45%,0 31%);
+            z-index:-1;
         }
-
-        .swatch.selected {
-            transform: scale(1.22);
-            box-shadow: 0 0 0 2px #fff, 0 0 0 3px #1a1a1a;
+        .swatch { width:44px; position:relative; }
+        .swatch::before, .swatch[aria-pressed=true]::after {
+            content:'';
+            position:absolute;
+            inset:11px;
+            background:var(--c);
+            border-radius:57% 43% 55% 45% / 47% 56% 44% 53%;
+            box-shadow:inset 2px 1px 3px #ffffff21, 1px 0 var(--c);
         }
-
-        .draw-tools .spacer { flex: 1; }
-
-        .txt-btn {
-            border: none;
-            background: none;
-            font-family: 'HarryHand', 'Times New Roman', Times, serif;
-            font-size: 12px;
-            letter-spacing: 0.06em;
-            color: #999;
-            cursor: pointer;
-            padding: 4px 2px;
-            transition: color 0.2s ease;
+        .swatch:nth-child(even)::before { transform:rotate(75deg); }
+        .swatch[aria-pressed=true]::after {
+            inset:6px;
+            border:1.5px solid #362817;
+            background:none;
+            box-shadow:none;
+            transform:rotate(-26deg);
         }
-
-        .txt-btn:hover:not(:disabled) { color: #1a1a1a; }
-        .txt-btn:disabled { opacity: 0.35; cursor: default; }
-
-        .draw-foot {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-top: 16px;
-            padding-top: 14px;
-            border-top: 1px solid #e6e2dc;
+        /* Both steps occupy the same space so the drawing stays put. */
+        .draw-actions {
+            margin-top:18px;
+            height:50px;
+            display:grid;
+            align-items:center;
         }
-
+        .draw-foot { justify-content:center; gap:12px; }
         .draw-foot input {
-            flex: 1;
-            min-width: 0;
-            border: none;
-            border-bottom: 1px solid #e6e2dc;
-            background: none;
-            font-family: 'HarryHand', 'Times New Roman', Times, serif;
-            font-size: 14px;
-            color: #1a1a1a;
-            padding: 4px 2px;
-            outline: none;
+            min-width:0;
+            flex:1;
+            max-width:200px;
+            background:linear-gradient(#41251180,#41251180) bottom 7px left / 100% 1px no-repeat;
         }
-
-        .draw-foot input:focus { border-bottom-color: #1a1a1a; }
-        .draw-foot input::placeholder { color: #c4c4c4; font-style: italic; }
-
-        .pin-btn {
-            border: 1px solid #1a1a1a;
-            background: #1a1a1a;
-            color: #fff;
-            font-family: 'HarryHand', 'Times New Roman', Times, serif;
-            font-size: 12px;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            padding: 8px 16px;
-            cursor: pointer;
-            transition: opacity 0.2s ease;
-            white-space: nowrap;
+        .draw-foot input::placeholder { color:inherit; opacity:.84; }
+        #pin-btn:disabled[data-busy="1"] { opacity:1; cursor:wait; }
+        @media (max-width:360px), (max-height:510px) {
+            .station .swatch { width:40px; }
+            .swatch::before { inset:11px 9px; }
+            .swatch[aria-pressed=true]::after { inset:6px 4px; }
+            .station .post { padding:0 10px; }
         }
-
-        .pin-btn:hover:not(:disabled) { opacity: 0.75; }
-        .pin-btn:disabled { opacity: 0.3; cursor: default; }
-
         .draw-error {
-            font-size: 12px;
-            font-style: italic;
-            color: #c14a3a;
-            margin-top: 10px;
-            min-height: 1em;
+            position:absolute;
+            width:100%;
+            text-align:center;
+            font-size:16px;
         }
-
-        @media (max-width: 600px) {
-            .draw-sheet { padding: 16px; }
-            /* Stack the footer so the name field isn't squeezed to nothing. */
-            .draw-foot { flex-wrap: wrap; }
-            .draw-foot input { flex-basis: 100%; margin-bottom: 6px; }
-            .draw-foot .spacer-grow { flex: 1; }
+        @media (max-height:510px) and (min-width:550px) {
+            /* Leave room for the controls beside the note on short screens. */
+            .station, body[data-page="draw"] .world { --px:1110; }
+            .station {
+                --side:min(calc(100dvh - 46px), calc(100vw - 300px));
+                display:grid;
+                grid-template-columns:var(--side) 244px;
+                width:auto;
+                column-gap:22px;
+                align-items:center;
+            }
+            .note { grid-area:1/1/5/2; }
+            .draw-nav, .draw-actions { margin:0; }
+            .draw-actions { height:108px; }
+            .draw-foot { flex-direction:column; }
+            .draw-tools { padding:0; }
+            .station .swatch { width:39px; }
+            .draw-error { position:static; }
         }
         /* One unit is a desk pixel at full size. Keep glyphs native and reflow text
            inside the paper instead of rasterizing an entire scaled document. */
@@ -983,7 +1065,7 @@
         }
         /* Shallow perspective and a finite footprint during arrival. */
         @keyframes arrive {
-            from { transform: perspective(var(--lens)) translateY(4vh) rotateX(32deg) rotateZ(-4deg) scale(.64); }
+            from { transform: perspective(var(--lens)) translateY(2vh) rotateX(17deg) rotateZ(-2deg) scale(.79); }
             to { transform: perspective(var(--lens)) translateY(0) rotateX(0deg) rotateZ(0deg) scale(1); }
         }
         /* Keep the vignette outside the camera so the zoom never reveals its edges. */
@@ -1047,8 +1129,13 @@
             top:calc(-386 * var(--unit));
             transform:rotate(3.2deg);
             filter:drop-shadow(1px 2px 1px #48210776) drop-shadow(3px 5px 4px #4d2e1745);
-            pointer-events:none;
+            cursor:pointer;
             z-index:2;
+        }
+        desk-pencil::after {
+            content:"";
+            position:absolute;
+            inset:-12px 0;
         }
         .world .sheet {
             padding:clamp(24px,calc(58 * var(--unit)),58px) clamp(22px,calc(52 * var(--unit)),52px);
@@ -1083,6 +1170,118 @@
         .paper-doodles, body[data-page="doodles"] .world { --px:10; --py:820; --angle:1.1deg; }
         .world { transform:translate(calc(-1 * var(--px) * var(--unit)),calc(-1 * var(--py) * var(--unit))); }
         .world .paper { left:calc(var(--px) * var(--unit)); top:calc(var(--py) * var(--unit)); }
+    </style>
+    <style>
+        /* Field notes, app sketches, and the manuscript index. */
+        .world .paper :is(.writings-list, .app-notes, .scorecard, .bench) .sheet-title {
+            font-size:clamp(23px, calc(30 * var(--unit)), 30px);
+            letter-spacing:0;
+            text-transform:lowercase;
+            line-height:1.2;
+            padding:0;
+            margin:0 0 clamp(16px, calc(32 * var(--unit)), 32px);
+            border:0;
+        }
+        .world :is(.writings-list,.app-notes,.scorecard,.bench) .back {
+            color:#655d56;
+            font-size:14px;
+            padding-top:26px;
+        }
+        .world :is(.writings-list,.app-notes,.bench) .sheet-item > a { display:block; }
+        .world :is(.writings-list,.app-notes,.bench) .sheet-item a:is(:hover,:focus-visible) h2 {
+            color:#91392c;
+            text-decoration:underline;
+            text-decoration-thickness:1px;
+            text-underline-offset:4px;
+        }
+
+        .writings-list:not(.hidden-by-essay) { flex:1; display:flex; flex-direction:column; }
+        .writings-list .sheet-title { position:relative; align-self:flex-start; }
+        .writings-list .sheet-title svg {
+            position:absolute;
+            width:7.5em;
+            bottom:-.58em;
+            left:-.15em;
+            color:#8b3729;
+        }
+        .world .writings-list .sheet-list { gap:0; padding-top:10px; }
+        .world .writings-list .sheet-item a {
+            display:flex;
+            align-items:baseline;
+            gap:10px;
+            padding:clamp(12px,calc(24 * var(--unit)),24px) 0;
+            border-bottom:1px solid #88735b36;
+        }
+        .writings-list .sheet-item h2 { flex:1; }
+        .writings-list time { font-size:14px; color:#795447; white-space:nowrap; }
+        .writings-list .sheet-item:nth-child(odd) time { transform:rotate(2deg); }
+
+        .sketch {
+            stroke:currentColor;
+            fill:none;
+            stroke-width:1.9;
+            stroke-linecap:round;
+            stroke-linejoin:round;
+            pointer-events:none;
+        }
+        .app-notes .sheet-item a {
+            position:relative;
+            padding-left:clamp(56px,calc(98 * var(--unit)),98px);
+            min-height:calc(76 * var(--unit));
+        }
+        .app-notes .sketch {
+            color:#292520;
+            position:absolute;
+            width:clamp(47px,calc(78 * var(--unit)),78px);
+            left:0;
+            top:0;
+            transform:rotate(-5deg);
+        }
+        .app-notes .sheet-item:nth-child(even) .sketch { transform:rotate(6deg); }
+        .app-notes .sheet-item p, .bench .sheet-item p { color:#534f49; }
+
+        /* Let the graph paper show through as the final line leaves the sheet. */
+        .world .paper-projects { background:#fffefa; }
+        .world .paper .bench {
+            padding-bottom:46px;
+            scrollbar-width:thin;
+            scrollbar-color:#35507047 transparent;
+            mask-image:linear-gradient(black calc(100% - 28px), transparent);
+
+            background-color:#fffefa;
+            background-image:
+                linear-gradient(#7a92981b 1px,transparent 1px),
+                linear-gradient(90deg,#7a92981b 1px,transparent 1px);
+            background-size:19px 19px;
+            background-attachment:local;
+        }
+        .world .paper .bench .sheet-title { margin-bottom:4px; }
+        .bench .lede { margin:0 0 26px; font-size:15px; color:#62574e; }
+        .bench .sheet-item { position:relative; }
+        .bench .sheet-item h2 { color:#24211f; }
+        .bench .sheet-item a h2 { text-decoration:underline; text-underline-offset:3px; text-decoration-color:#46637e90; text-decoration-thickness:1px; }
+        .bench .sketch {
+            float:right;
+            color:#345876;
+            width:clamp(52px,calc(80 * var(--unit)),80px);
+            margin:0 0 4px 12px;
+            transform:rotate(4deg);
+        }
+        .bench .sheet-item:nth-child(even) .sketch { transform:rotate(-4deg); }
+        .bench .sheet-item .meta { color:#704131; font-size:13px; letter-spacing:0; }
+        .scorecard .sheet-item p { font-size:clamp(17px,calc(20 * var(--unit)),20px); color:#39332e; }
+        .scorecard .sheet-item a { color:#882e27; text-underline-offset:4px; text-decoration-thickness:1px; }
+        .world .scorecard .sheet-list { gap:0; border-top:3px double #8e685d75; }
+        .scorecard .sheet-item { padding:15px 0; border-bottom:1px solid #8e685d52; }
+        @media (max-width:500px), (max-height:610px) {
+            .world .paper :is(.app-notes,.scorecard) { padding:22px; }
+            .world .paper :is(.app-notes,.scorecard) .sheet-title { margin-bottom:14px; }
+            .world :is(.app-notes,.scorecard) .back { padding-top:14px; }
+            .world .app-notes .sheet-list { gap:12px; }
+            .app-notes .sheet-item p { font-size:14px; line-height:1.36; }
+            .scorecard .sheet-item { padding:12px 0; }
+            .scorecard .sheet-item p { font-size:16px; }
+        }
     </style>
     <script defer src="assets/desk-models.js"></script>
     <script type="module" src="assets/track.js"></script>
@@ -1136,7 +1335,7 @@
     <div class="world">
 
         <div class="desk"></div>
-        <desk-pencil aria-hidden="true"></desk-pencil>
+        <desk-pencil data-pan="draw" title="draw"></desk-pencil>
 
         <!-- Home paper -->
         <div class="paper paper-home active">
@@ -1151,7 +1350,7 @@
                 <a href="/writings"  class="hotspot notebook" data-label="writings"  data-pan="writings"></a>
                 <a href="https://linkedin.com/in/hanyangli2" class="hotspot linkedin" data-label="linkedin" aria-label="linkedin" target="_blank" rel="noopener noreferrer"><svg viewBox="225 255 638 507" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g fill="none" stroke="#1a1a1a" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"><path d="M298 664Q280 646 276 638Q273 630 267 608Q262 586 260 572Q259 558 259 539Q260 521 263 507Q267 493 270 485Q273 477 284 458Q296 439 307 425Q318 412 330 399Q342 387 357 374Q372 362 382 357Q392 352 409 346Q426 340 451 337Q476 334 500 334Q524 335 555 338Q587 342 629 351Q671 361 688 368Q705 375 715 380Q725 385 738 394Q752 403 760 412Q769 422 774 431Q779 440 780 446Q782 453 784 477Q786 501 785 521Q784 542 780 561Q777 580 770 607Q763 635 758 650Q753 666 746 678Q740 691 734 698Q729 706 717 716Q705 726 679 735Q654 744 623 744Q592 745 576 743Q560 741 539 740Q518 740 512 739Q507 738 451 737Q396 736 388 734Q381 733 359 725Q338 717 334 714Q330 712 321 700Q312 689 307 676L303 664"/><path d="M384 545Q373 541 371 539Q369 537 369 534Q369 531 370 529Q372 527 374 527Q376 527 378 529Q381 531 385 537Q390 543 390 545Q391 547 389 548Q387 550 385 549Q383 548 381 546Q379 545 377 540Q376 536 383 536L391 537"/><path d="M691 525Q687 524 685 519Q684 515 685 512Q686 509 688 508Q690 507 693 512Q696 517 695 519Q695 521 687 518Q680 516 678 514Q676 513 678 512Q681 512 680 515L680 518"/><path d="M347 605Q351 608 365 614Q379 620 412 631Q445 642 461 646Q477 650 503 652Q529 655 552 655Q575 655 587 652Q600 650 614 648Q628 647 646 642Q664 637 686 628Q708 620 718 612L728 605"/><path d="M338 396Q384 381 407 374Q431 368 455 362Q479 356 493 353Q508 351 523 349Q539 347 624 341Q710 336 768 330Q826 325 836 323L847 321"/><path d="M355 373Q370 361 377 357Q384 353 383 355Q383 358 375 362Q367 366 360 368Q353 370 339 371Q325 373 327 372Q330 371 336 370Q342 370 383 368Q424 366 451 366Q478 367 468 368Q458 370 434 369Q411 368 415 365Q420 362 431 357Q443 353 439 355Q436 358 426 362Q416 367 412 367Q408 368 393 372Q378 377 373 377Q368 377 364 371Q361 365 360 362Q359 359 359 355Q359 352 360 343Q362 334 368 326Q374 319 383 311Q392 304 400 299Q409 294 417 290Q425 287 455 280Q485 273 501 272Q518 271 533 279Q549 288 553 294Q558 300 562 308Q566 317 567 324Q569 332 569 338Q569 345 561 345Q554 346 514 344Q475 343 479 340Q483 337 487 335Q492 334 503 328Q515 322 487 327Q459 333 449 333Q439 333 442 328Q446 324 467 308Q489 292 485 301Q481 310 467 333Q453 357 445 367Q437 378 433 378Q429 379 426 376Q423 374 420 369Q418 364 418 359Q418 355 419 352Q420 349 421 346Q423 343 428 336Q434 330 437 327Q440 325 448 321Q457 318 457 325Q457 332 453 339Q450 346 446 351Q442 357 436 359Q431 362 422 361Q413 360 407 357Q402 354 399 351Q397 348 396 341Q396 335 397 333Q398 331 405 327Q412 324 418 323Q425 323 430 324Q435 326 436 328Q438 330 436 336Q435 342 430 347Q425 353 421 354Q418 356 410 356Q402 356 393 353Q385 351 381 347Q378 344 378 341Q378 339 381 336Q385 334 394 331Q404 328 429 328Q454 329 464 330Q475 332 475 335Q475 338 469 344Q464 350 457 353Q450 357 442 359Q434 362 424 361Q414 361 408 355Q403 350 403 347Q403 344 406 336Q409 328 415 318Q422 308 426 304Q430 301 434 299Q438 298 442 296Q447 295 459 295Q472 295 482 297Q493 300 495 302Q498 304 499 307Q500 310 500 313Q500 316 498 320Q496 324 489 329Q482 334 477 335Q473 337 460 336Q447 335 438 332Q429 330 426 328Q424 327 423 324Q423 322 425 317Q427 312 434 307Q442 303 447 301Q452 300 466 299Q480 298 488 298Q497 299 514 302Q531 306 534 307Q537 309 538 314Q540 319 540 323Q540 328 538 333Q537 339 529 344Q521 349 518 349Q515 350 509 349Q504 349 502 345Q501 342 501 335Q501 328 505 312Q510 296 515 289Q521 283 526 283Q531 283 533 286Q536 289 536 291Q537 293 538 298Q539 304 538 310Q538 316 531 316Q525 317 521 316Q517 315 510 312Q504 310 503 308Q502 306 503 303Q504 300 508 298Q513 296 517 296Q521 297 524 299Q527 301 528 303Q530 305 532 311Q535 318 536 328Q538 339 538 334Q538 329 537 326Q536 323 531 311Q526 300 523 297Q520 294 518 292Q516 291 510 289Q505 287 489 287Q473 288 468 289Q464 291 458 296Q452 301 449 305Q446 310 445 317Q444 324 446 327Q449 330 452 331Q456 332 469 331Q482 331 491 327Q501 324 503 320Q505 317 505 314Q505 312 503 310Q501 308 498 307Q495 306 472 305Q449 305 436 306Q424 308 419 310Q414 313 413 317Q413 321 413 323Q413 326 417 330Q421 335 429 337Q438 340 446 341Q454 342 458 341Q462 341 464 338Q467 336 468 332Q469 328 467 322Q465 316 459 313Q454 310 445 310Q436 310 433 311Q430 313 426 318Q422 323 417 339Q413 356 401 358Q389 361 383 364Q377 368 374 374Q371 380 369 381Q367 383 362 382Q358 382 353 383Q349 384 345 371Q341 358 341 354Q341 351 343 344Q346 338 352 333Q358 329 359 331Q361 333 360 338Q360 344 356 357Q353 370 347 383Q342 396 344 379Q347 362 348 357Q350 352 349 371Q349 390 354 369Q359 348 364 339Q369 330 373 325Q377 321 383 318Q389 315 398 313Q407 312 422 306Q438 301 451 298Q464 296 487 296Q510 297 520 302Q531 307 533 309Q536 312 538 317Q541 322 545 328Q550 334 551 331Q553 329 553 321Q553 313 551 309Q550 305 551 312Q552 319 554 325Q556 331 557 325Q558 319 555 312Q553 306 552 309Q552 313 554 325Q556 337 557 339Q558 341 558 339Q558 337 556 330Q555 324 555 331L556 338"/><path d="M347 394Q337 398 326 407Q316 416 313 419Q311 422 308 426Q305 430 301 444Q297 458 295 461Q293 464 288 469Q283 474 270 480Q257 486 252 489Q248 492 246 494Q244 497 243 522L242 548"/><path d="M379 396Q377 407 376 426Q375 446 381 445Q387 444 389 442L391 440"/><path d="M446 364Q453 385 458 395Q463 406 466 410Q469 414 471 413L473 412"/><path d="M489 386Q506 411 511 422Q517 433 518 428Q520 424 523 401L526 378"/><path d="M541 372Q554 391 560 396Q567 401 569 403L571 406"/><path d="M561 350Q590 357 626 372Q663 388 684 399Q705 410 732 428Q760 447 770 455Q780 464 782 466Q784 468 781 468Q779 469 770 465L762 462"/><path d="M535 457Q529 473 526 489Q524 505 523 514Q522 523 522 541Q522 559 532 555Q543 551 551 551Q560 551 564 552Q568 554 569 560Q571 567 568 571Q566 575 564 577Q562 579 559 580Q557 581 553 582Q549 583 538 583Q528 583 526 581L524 580"/></g></svg></a>
                 <a href="/poker"     class="hotspot card"     data-label="poker"     data-pan="poker"></a>
-                <a href="/projects"  class="hotspot cat"      data-label="cool stuff" data-pan="projects"></a>
+                <a href="/projects"  class="hotspot cat"      data-label="projects" data-pan="projects"></a>
 
                 <a href="#doodles" class="hotspot doodle-hint" data-label="doodle board" data-pan="doodles" aria-label="doodle board"><svg viewBox="307 220 381 584" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g fill="none" stroke="#1a1a1a" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"><path d="M349 359Q352 330 352 324Q352 317 354 310Q355 304 358 298Q360 291 362 284Q365 277 366 272Q367 267 369 262Q371 258 373 256Q375 255 377 262Q379 269 382 276Q384 284 388 291Q391 298 394 304Q397 310 402 314Q406 318 410 321Q413 324 415 325Q417 326 419 326Q421 326 424 321Q427 316 429 308Q431 300 434 291Q436 282 438 275Q440 268 442 262Q443 257 444 254Q445 252 447 252Q449 251 450 254Q450 256 452 262Q453 268 456 274Q458 279 461 284Q464 288 467 292Q470 297 473 299Q476 301 480 302Q483 304 486 304Q488 305 492 305Q497 305 500 301Q502 297 506 289Q509 281 512 273Q516 265 519 258Q522 252 524 248Q526 244 528 242Q530 241 530 244Q530 248 530 252Q530 257 530 262Q531 266 532 270Q534 273 536 276Q539 280 540 282Q542 285 544 286Q546 288 549 288Q552 288 555 288Q558 288 561 286Q564 284 568 276Q572 269 576 261Q579 253 582 247Q586 241 588 236Q591 232 592 230Q594 228 595 230Q596 232 597 237Q598 242 600 248Q603 254 606 263Q608 272 612 282Q615 292 618 302Q621 313 624 322Q628 330 630 338Q633 346 635 353Q637 360 640 367Q642 374 644 382Q645 389 646 395Q648 401 649 408Q650 414 650 418Q650 423 650 428Q650 434 650 440Q650 446 650 452Q650 458 650 464Q650 469 650 475Q651 481 652 488Q652 494 654 499Q655 504 656 509Q657 514 658 518Q660 523 662 528Q663 534 664 538Q665 543 666 547Q667 551 668 556Q670 560 671 564Q672 568 672 572Q673 575 674 579Q675 583 676 587Q676 591 676 594Q676 597 676 602Q676 606 676 610Q676 615 676 620Q676 625 676 632Q677 638 678 644Q679 650 680 657Q680 664 680 672Q680 679 680 691Q680 703 680 718Q680 732 680 745Q680 758 680 768Q680 778 680 785Q680 792 680 794L680 796"/><path d="M342 372Q350 386 350 390Q350 394 350 398Q351 402 352 406Q354 409 355 412Q356 416 357 418Q358 421 360 424Q361 427 362 430Q363 432 364 434Q365 436 366 439L366 442"/><path d="M336 557Q327 533 328 526Q328 518 334 508Q340 498 346 488Q351 478 356 468Q362 459 366 451Q370 443 375 436Q380 429 385 426Q390 422 395 420Q400 419 406 419Q413 419 420 421Q427 423 434 430Q440 437 446 445Q451 453 455 462Q459 471 462 478Q466 486 468 492Q471 498 472 504Q473 509 473 513Q473 517 473 520Q473 523 473 526Q473 528 470 530Q466 532 460 534Q454 535 446 536Q439 538 430 540Q421 541 413 542Q405 543 398 544Q392 546 386 546Q381 547 376 547Q371 547 369 547L367 547"/><path d="M501 521Q464 495 464 486Q464 476 464 465Q464 454 464 446Q464 437 464 430Q465 423 469 418Q473 413 478 409Q484 405 490 402Q495 400 502 400Q509 399 516 398Q522 398 530 398Q537 398 544 398Q550 398 558 398Q566 398 572 398Q579 398 586 398Q594 399 600 402Q607 406 612 412Q616 417 619 423Q622 429 623 436Q624 443 624 449Q624 455 624 462Q624 468 624 472Q624 476 624 480Q624 484 624 488Q624 493 622 496Q619 499 616 502Q612 505 606 506Q599 508 591 510Q583 511 574 512Q566 514 558 516Q550 518 544 519Q539 520 534 520Q528 521 525 521L522 521"/><path d="M405 501l1 0"/><path d="M566 471Q550 445 550 448Q550 450 550 452Q550 454 550 456Q550 458 550 460L550 463"/><path d="M473 533Q450 533 444 533Q437 533 428 533Q420 533 411 534Q402 535 394 538Q387 540 381 543Q375 546 369 548Q363 549 358 552Q352 554 346 558Q341 561 336 564Q332 567 328 570Q324 573 321 578Q318 582 317 587Q316 592 316 596Q315 600 315 604Q315 609 315 612Q315 615 317 618Q319 620 326 622Q333 623 340 626Q346 628 354 630Q361 632 368 634Q374 635 380 636Q387 636 394 636Q401 636 408 636Q416 636 426 633Q435 630 443 625Q451 620 458 615Q464 610 468 608L473 606"/><path d="M433 636Q436 654 436 660Q436 667 436 676Q436 684 436 694Q437 703 438 711Q439 719 440 724Q442 730 444 734Q446 738 448 741Q450 744 452 746Q455 748 456 750Q458 752 458 754Q458 756 458 760Q458 763 458 766Q458 769 458 772Q458 776 458 778Q458 780 458 782L458 785"/><path d="M507 690Q525 667 530 665Q534 663 538 660Q541 658 544 657Q546 656 550 656Q553 655 556 655Q560 655 564 655Q567 655 571 655Q575 655 578 655Q582 655 586 656L589 656"/><path d="M532 737Q554 733 558 733Q562 733 566 733Q570 733 576 733L581 733"/></g></svg></a>
 
@@ -1165,7 +1364,7 @@
                         <a href="https://linkedin.com/in/hanyangli2" target="_blank" rel="noopener noreferrer"><span class="num">01</span>linkedin</a><br>
                         <a href="#ios"      data-pan="ios"><span class="num">02</span>apps</a><br>
                         <a href="/writings" data-pan="writings"><span class="num">03</span>writings</a><br>
-                        <a href="/projects" data-pan="projects"><span class="num">04</span>cool stuff</a><br>
+                        <a href="/projects" data-pan="projects"><span class="num">04</span>projects</a><br>
                         <a href="/poker"    data-pan="poker"><span class="num">05</span>poker</a><br>
                         <a href="https://x.com/haroldliski" target="_blank" rel="noopener noreferrer"><span class="num">06</span>twitter</a>
                     </div>
@@ -1179,69 +1378,87 @@
             <div class="sheet sheet-rotate" style="--sheet-rx: -1.4deg;">
                 <div class="writings-content" id="writings-content">
                     <div class="writings-list" id="writings-list">
-                        <h2 class="sheet-title">Writings</h2>
+                        <h2 class="sheet-title">writings
+                            <svg class="sketch" viewBox="0 0 215 56" aria-hidden="true">
+                                <path d="M4 45Q63 40 122 43M36 48Q110 40 148 44"/>
+                                <path stroke="#393027" d="M154 44L165 27 183 20 191 33 174 43ZM155 44L171 34M175 33a2 2 0 1 0-.01 0M184 16L205 4 214 18 193 31ZM189 19L205 10"/>
+                            </svg>
+                        </h2>
                         <div class="sheet-list">
                             <div class="sheet-item">
                                 <a href="/liking-something-essay" data-essay="liking-something-essay">
                                     <h2>patchwork of one's self</h2>
+                                    <time datetime="2025-11">nov ’25</time>
                                 </a>
                             </div>
                             <div class="sheet-item">
                                 <a href="/i-will-be-goop" data-essay="i-will-be-goop">
                                     <h2>i will be goop</h2>
+                                    <time datetime="2025-12">dec ’25</time>
                                 </a>
                             </div>
                             <div class="sheet-item">
                                 <a href="/the-carousel" data-essay="the-carousel">
                                     <h2>the carousel</h2>
+                                    <time datetime="2026-03">mar ’26</time>
                                 </a>
                             </div>
                             <div class="sheet-item">
                                 <a href="/surveiled" data-essay="surveiled">
                                     <h2>surveiled</h2>
+                                    <time datetime="2026-05">may ’26</time>
                                 </a>
                             </div>
                         </div>
                         <div class="back"><a href="/" data-pan="home">← back to desk</a></div>
                     </div>
-                    <div class="essay-view" id="writings-essay">
+                    <article class="essay-view" id="writings-essay">
+                        <div class="essay-margin"><a href="/writings" data-essay-back>← writings</a></div>
                         <h2 class="essay-title" id="essay-title"></h2>
                         <div class="essay-date" id="essay-date"></div>
                         <div class="essay-body" id="essay-body"></div>
-                        <div class="back" style="display: flex; justify-content: space-between;">
-                            <a href="/writings" data-essay-back style="text-align: left;">← back to writings</a>
-                            <a href="/" data-pan="home">← back to desk</a>
-                        </div>
-                    </div>
+                        <div class="back"><a href="/" data-pan="home">← back to desk</a></div>
+                    </article>
                 </div>
             </div>
         </div>
 
         <!-- iOS paper -->
         <div class="paper paper-ios">
-            <div class="sheet sheet-rotate" style="--sheet-rx: 1.7deg;">
+            <div class="sheet sheet-rotate app-notes" style="--sheet-rx: 1.7deg;">
                 <h2 class="sheet-title">Mobile Apps</h2>
                 <div class="sheet-list">
                     <div class="sheet-item">
                         <a href="https://apps.apple.com/us/app/ranked-social-tier-lists/id6739509137?platform=iphone" target="_blank" rel="noopener noreferrer">
+                            <svg class="sketch" viewBox="0 0 72 68" aria-hidden="true"><path d="M6 55L6 32 27 31 28 54M27 31L26 19 47 18 48 55M48 37L66 37 67 54M4 55Q36 53 69 55M12 42Q15 36 19 40T12 49L19 48M36 32L39 28 39 40M36 40L42 40M55 42Q63 40 57 45Q64 46 56 50"/>
+<path stroke="#a53e30" d="M27 12L24 3 32 7 37 1 40 7 48 3 45 12Q37 10 27 12ZM29 15L45 15"/></svg>
                             <h2>ranked</h2>
                             <p>my first app, made for ranking things</p>
                         </a>
                     </div>
                     <div class="sheet-item">
                         <a href="https://apps.apple.com/us/app/last-times-life-moments-clock/id6754521350" target="_blank" rel="noopener noreferrer">
+                            <svg class="sketch" viewBox="0 0 72 68" aria-hidden="true"><path d="M18 5Q39 6 55 4L55 8 18 9ZM21 10C20 30 32 25 34 34 33 40 18 41 21 59M50 9Q52 25 39 31C34 37 53 38 52 59M17 59Q35 60 55 58L56 63 17 64Z"/>
+<path fill="#d7a343" stroke="none" d="M25 18Q33 21 47 18Q46 22 36 29Q26 23 25 18M24 57Q36 42 49 56Z"/>
+<path stroke="#9d632e" d="M36 32v3M36 39v1M37 44v2M29 56l6-4M36 56l3-2"/>
+<path d="M10 22L4 19M60 28L67 25M10 34L4 36M59 15L63 10"/></svg>
                             <h2>last times</h2>
                             <p>depressing time tracker, made in 2 days when i had my wisdom teeth out lol</p>
                         </a>
                     </div>
                     <div class="sheet-item">
                         <a href="https://apps.apple.com/us/app/wavelet-audio-journal/id6747351228" target="_blank" rel="noopener noreferrer">
+                            <svg class="sketch" viewBox="0 0 72 68" aria-hidden="true"><path d="M4 36L10 35 13 27 16 43 20 19 25 51 29 8 34 59 38 24 42 47 46 17 50 52 54 30 57 41 61 27 63 36 69 35"/>
+<path stroke="#355f91" d="M10 52Q17 58 23 58M48 11Q54 13 59 21"/></svg>
                             <h2>wavelet</h2>
                             <p>sounds and lines</p>
                         </a>
                     </div>
                     <div class="sheet-item">
                         <a href="https://tryeyeball.com/" target="_blank" rel="noopener noreferrer">
+                            <svg class="sketch" viewBox="0 0 72 68" aria-hidden="true"><path d="M4 35Q32 7 67 33Q31 61 4 35ZM20 14L17 9M33 11L33 5M48 14L52 7M17 52L14 57M33 55L33 60M52 51L55 56"/>
+<path d="M34 22C50 21 51 46 35 46C19 46 18 23 34 22Z"/>
+<path fill="currentColor" d="M37 28Q48 38 37 40Q28 40 31 31Q34 35 37 28Z"/></svg>
                             <h2>eyeball</h2>
                             <p>created the weekly letters to users based on their bookmarks</p>
                         </a>
@@ -1253,7 +1470,7 @@
 
         <!-- Poker paper -->
         <div class="paper paper-poker">
-            <div class="sheet sheet-rotate" style="--sheet-rx: -2.2deg;">
+            <div class="sheet sheet-rotate scorecard" style="--sheet-rx: -2.2deg;">
                 <h2 class="sheet-title">Poker</h2>
                 <div class="sheet-list">
                     <div class="sheet-item">
@@ -1269,23 +1486,26 @@
 
         <!-- Projects paper -->
         <div class="paper paper-projects">
-            <div class="sheet sheet-rotate" style="--sheet-rx: 1.2deg;">
-                <h2 class="sheet-title">Cool Projects</h2>
+            <div class="sheet sheet-rotate bench" style="--sheet-rx: 1.2deg;">
+                <h2 class="sheet-title">projects</h2>
                 <p class="lede">some cool stuff im proud of</p>
                 <div class="sheet-list">
                     <div class="sheet-item">
                         <a href="https://devpost.com/software/aq-ar-air-quality-ar" target="_blank" rel="noopener noreferrer">
+                            <svg class="sketch" viewBox="0 0 72 68" aria-hidden="true"><path d="M11 49Q33 41 61 50L45 60 11 49M14 49V24L30 13 57 20 58 46M14 24L43 31 57 20M43 31L45 60M23 18Q18 9 29 10C32 1 47 3 48 10Q60 7 57 15M20 33v2M29 29v3M35 42v2M22 41v2M50 34v3"/></svg>
                             <h2>AQ/AR</h2>
                             <p>augmented reality application that visualizes real-time air quality data in 3D space using three.js</p>
                             <div class="meta">HackDowntown2025</div>
                         </a>
                     </div>
                     <div class="sheet-item">
+                        <svg class="sketch" viewBox="0 0 72 68" aria-hidden="true"><path d="M4 21L22 16 27 43 9 48ZM9 25L11 23 13 26M47 22L66 27 59 54 41 49ZM51 29l3 1M21 10Q39 0 56 14M53 8l4 7-8-1M46 58Q28 67 13 53M19 54L12 52 14 60"/></svg>
                         <h2>P2Poker</h2>
                         <p>peer-to-peer poker implementing the mental poker protocol, using cryptographic techniques to enable secure card shuffling and dealing without a trusted third party</p>
                     </div>
                     <div class="sheet-item">
                         <a href="https://drive.google.com/file/d/1w4J-NIt3T0v5JdLi4pGp-rgV2Ha-Gbte/view?usp=sharing" target="_blank" rel="noopener noreferrer">
+                            <svg class="sketch" viewBox="0 0 72 68" aria-hidden="true"><path d="M13 16L32 27M39 27L54 11M39 31L59 46M33 33L17 50M19 52L57 48M10 10a4 4 0 1 0 .1 0M36 24a5 5 0 1 0 .1 0M57 5a4 4 0 1 0 .1 0M62 43a4 4 0 1 0 .1 0M14 48a4 4 0 1 0 .1 0M25 25Q32 9 46 25M47 32Q41 47 27 36"/></svg>
                             <h2>Banking Network Bailout Strategy</h2>
                             <p>graph theory approach to evaluating the impact of bailout strategies on financial networks</p>
                             <div class="meta">Research</div>
@@ -1293,6 +1513,7 @@
                     </div>
                     <div class="sheet-item">
                         <a href="https://devpost.com/software/greenway-yrlwif" target="_blank" rel="noopener noreferrer">
+                            <svg class="sketch" viewBox="0 0 72 68" aria-hidden="true"><path d="M11 52C9 43 54 49 32 36S17 10 48 15M44 10L50 15 44 19M13 52Q23 46 40 53T62 36M15 54a3 3 0 1 0 .1 0M54 31Q44 3 66 5Q68 30 54 31M53 32L62 15"/></svg>
                             <h2>GreenWay</h2>
                             <p>GPS routing application that calculates optimal transportation routes based on carbon emissions rather than just time or distance</p>
                             <div class="meta">Best Overall Winner · EcoHacks · 8-hour hackathon</div>
@@ -1300,16 +1521,26 @@
                     </div>
                     <div class="sheet-item">
                         <a href="https://devpost.com/software/bettercart" target="_blank" rel="noopener noreferrer">
+                            <svg class="sketch" viewBox="0 0 72 68" aria-hidden="true"><path d="M6 14L14 13 24 45 58 44 65 22 20 24M24 45L20 51 57 51M28 53a4 4 0 1 0 .1 0M52 53a4 4 0 1 0 .1 0M29 29L32 40M41 28L42 40M53 28L52 39M30 22Q28 8 40 13Q53 8 51 22M40 11Q39 4 34 5M43 9Q43 4 50 4Q48 11 43 9"/></svg>
                             <h2>BetterCart</h2>
                             <p>shopping cart health assistant that analyzes items and suggests healthier alternatives in real-time</p>
                             <div class="meta">Best Health Hack Winner · HooHacks 2023</div>
                         </a>
                     </div>
                     <div class="sheet-item">
-                        <a href="/research">
-                            <h2>research</h2>
-                            <p>financial contagion modeling and NLP for an ai ems assistant</p>
-                            <div class="meta">UVA Biocomplexity Institute · UVA Link Lab</div>
+                        <a href="https://dl.acm.org/doi/10.1145/3357495.3357502" target="_blank" rel="noopener noreferrer">
+                            <svg class="sketch" viewBox="0 0 80 74" aria-hidden="true">
+                                <!-- One chatty little ambulance. -->
+                                <path d="M13 54Q11 43 12 24Q21 22 42 24L43 34Q56 32 59 36L65 46Q73 46 72 55L71 58 65 58M51 58Q44 59 31 57M17 56L12 55M43 33L42 52M6 39L1 38M8 47L4 47"/>
+                                <path d="M22 53C13 54 16 68 24 67C34 67 32 52 23 53L20 54M58 52C48 53 50 67 59 66C68 66 67 52 57 52M23 59L24 61M58 59L59 59"/>
+                                <path d="M47 41l.3 2M57 40v2M49 46Q53 51 56 45" stroke-width="2.6"/>
+                                <path stroke="#a23e33" d="M24 30L30 30 29 36 36 36 36 41 29 41 29 47 23 46 24 41 18 41 18 35 24 36Z M21 22Q20 15 26 15Q31 14 31 23M16 16L12 12M24 10L23 5M34 14L37 10"/>
+                                <path d="M56 22L49 29L50 21C38 19 40 5 54 5C64 3 76 6 75 14Q75 23 56 22"/>
+                                <path d="M51 13v1M58 13l.2 1M65 12v1" stroke-width="2.8"/>
+                            </svg>
+                            <h2>CognitiveEMS</h2>
+                            <p>improved the NLP behind an AI assistant for EMS workers</p>
+                            <div class="meta">UVA Link Lab</div>
                         </a>
                     </div>
                 </div>
@@ -1322,7 +1553,7 @@
             <div class="sheet sheet-doodles sheet-rotate" style="--sheet-rx: 0.7deg;" id="board-sheet">
                 <div class="board-head">
                     <h2 class="sheet-title">doodle board</h2>
-                    <button class="add-doodle" id="add-doodle" type="button" aria-haspopup="dialog">
+                    <button class="add-doodle" id="add-doodle" type="button">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
                             <path d="M4 19.8 5.6 14 16.9 2.8Q18 1.9 19.8 3.8T21 6.6L9.5 18.1Z M5.6 14q2.4.6 3.9 4.1M15 5l4 3.7M7.8 15.7l8.9-9"/>
                             <path d="M3 21q5-1.5 10-.2t8-.1" stroke-width="1"/>
@@ -1339,6 +1570,34 @@
                 <div class="back"><a href="/" data-pan="home">← back to desk</a></div>
             </div>
         </div>
+        <section class="station" aria-label="Draw a doodle">
+            <div class="draw-nav">
+                <button id="cancel-btn" aria-label="Back to doodle board">
+                    <svg viewBox="0 0 32 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                        <path d="M29 12Q18 5 3 10M10 3L3 10L11 16"/>
+                    </svg> back
+                </button>
+                <button id="done-btn" class="post" hidden>done →</button>
+                <button id="edit-btn" hidden>← keep drawing</button>
+            </div>
+            <div class="note">
+                <canvas class="draw-canvas" id="draw-canvas" aria-label="Draw on this sticky note"></canvas>
+            </div>
+            <div class="draw-actions">
+                <div class="draw-tools" id="swatches" role="group" aria-label="Drawing tools">
+                    <button id="undo-btn" aria-label="Undo last stroke" title="Undo last stroke" disabled>
+                        <svg width="25" height="22" viewBox="0 0 25 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 9Q21 3 21 13Q21 20 10 18M9 2L3 9L11 12"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="draw-foot" hidden>
+                    <input id="draw-name" type="text" maxlength="24" placeholder="name (optional)" aria-label="Name (optional)" autocomplete="off">
+                    <button id="pin-btn" class="post" aria-label="Pin to public doodle board" disabled>pin to board</button>
+                </div>
+            </div>
+            <div class="draw-error" id="draw-error" role="status"></div>
+        </section>
 
     </div>
 
@@ -1347,28 +1606,9 @@
     </div>
     <div class="desk-light"></div>
 
-    <!-- Drawing sheet -->
-    <div class="draw-overlay" id="draw-overlay" role="dialog" aria-modal="true" aria-label="draw a doodle">
-        <div class="draw-sheet">
-            <h2>A Doodle</h2>
-            <canvas class="draw-canvas" id="draw-canvas"></canvas>
-            <div class="draw-tools" id="swatches">
-                <div class="spacer"></div>
-                <button class="txt-btn" id="undo-btn" disabled>undo</button>
-                <button class="txt-btn" id="clear-btn" disabled>clear</button>
-            </div>
-            <div class="draw-foot">
-                <input id="draw-name" type="text" maxlength="24" placeholder="your name (optional)" autocomplete="off">
-                <div class="spacer-grow"></div>
-                <button class="txt-btn" id="cancel-btn">cancel</button>
-                <button class="pin-btn" id="pin-btn" disabled>pin it up</button>
-            </div>
-            <div class="draw-error" id="draw-error"></div>
-        </div>
-    </div>
-
     <!-- Penance overlay — where the doodle guard sends offenders -->
-    <div class="penance" id="penance" role="dialog" aria-modal="true" aria-live="assertive">
+    <div class="penance" id="penance" role="dialog" aria-modal="true" aria-live="assertive" inert>
+        <button type="button" id="penance-exit">← edit drawing</button>
         <div class="penance-card" id="penance-card"></div>
         <div class="penance-choice" id="penance-choice">
             <button type="button" id="penance-yes">yes</button>
@@ -1411,7 +1651,7 @@
         motionPreference.addEventListener('change', stopCamera);
 
         // ===== Camera pan / hash routing =====
-        const PAGES = ['home', 'writings', 'ios', 'poker', 'projects', 'doodles'];
+        const PAGES = ['home', 'writings', 'ios', 'poker', 'projects', 'doodles', 'draw', 'overview'];
         const ESSAY_SLUGS = ['the-carousel', 'surveiled', 'i-will-be-goop', 'liking-something-essay'];
 
         // Prefer the shared helper; queue if the module hasn't loaded yet.
@@ -1471,6 +1711,8 @@
             essayScrollSheet.addEventListener('scroll', onEssaySheetScroll, { passive: true });
             // Short essays that don't overflow still count as fully read.
             requestAnimationFrame(() => {
+                // The reader can close or change essays before the next paint.
+                if (!essayScrollSheet || essayScrollSlug !== slug) return;
                 onEssaySheetScroll();
                 if (essayScrollPrev >= 100) return;
                 const pct = scrollDepthPercent(
@@ -1509,86 +1751,141 @@
             return { page, essay: ESSAY_SLUGS.includes(essay) ? essay : null };
         }
 
+        const desktop = document.querySelector('.desktop');
+        const station = document.querySelector('.station');
+        const papers = [...document.querySelectorAll('.world .paper')];
+        for (const sheet of papers) {
+            sheet.dataset.visit = PAGES.find(page => sheet.classList.contains('paper-' + page));
+        }
+
+        // Fit the actual desk bounds, including the wider landscape drawing tools.
+        function fitDesk() {
+            if (document.body.dataset.page !== 'overview') return;
+            const unit = parseFloat(getComputedStyle(papers[0]).width) / 560;
+            const objects = [...papers, station];
+            const left = Math.min(...objects.map(el => el.offsetLeft - el.offsetWidth/2));
+            const right = Math.max(...objects.map(el => el.offsetLeft + el.offsetWidth/2));
+            const top = Math.min(...objects.map(el => el.offsetTop - el.offsetHeight/2));
+            const bottom = Math.max(...objects.map(el => el.offsetTop + el.offsetHeight/2));
+            desktop.style.setProperty('--center-x', (right + left) / (2*unit));
+            desktop.style.setProperty('--center-y', (bottom + top) / (2*unit));
+            desktop.style.setProperty('--desk-scale', .92 * Math.min(
+                desktop.clientWidth / (right-left), desktop.clientHeight / (bottom-top)));
+        }
+        window.addEventListener('resize', fitDesk);
+
         function setActivePaper(page, initial = false) {
             const prev = document.body.dataset.page;
             if (prev !== page) stopCamera();
+            if (page !== 'writings' && document.body.classList.contains('reading')) showWritingsList();
+            if (!initial && page !== 'draw' && penanceRun) penanceRun.abort();
             if (!motionPreference.matches) {
                 if (initial && page === 'home') enterDesk();
                 if (!initial && prev !== page) {
-                    camera.classList.add(page === 'doodles' ? 'tumbling' : 'panning');
+                    camera.classList.add('panning');
                 }
             }
             document.body.dataset.page = page;
-            document.querySelectorAll('.paper').forEach(p => {
-                const active = p.classList.contains('paper-' + page);
-                p.classList.toggle('active', active);
-                // A clipped sheet can still receive keyboard focus and scroll the camera.
-                p.inert = !active;
-            });
-            // Panning away from the board dismisses the drawing sheet, so it
-            // can't hover over an unrelated paper.
-            if (page !== 'doodles') {
-                document.getElementById('draw-overlay').classList.remove('open');
+            for (const sheet of papers) {
+                const active = sheet.dataset.visit === page;
+                sheet.classList.toggle('active', active);
+                sheet.firstElementChild.inert = !active;
+            }
+            station.classList.toggle('active', page === 'draw');
+            for (const child of station.children) child.inert = page !== 'draw';
+            if (page === 'overview') fitDesk();
+            if (!initial && page === 'draw') activateDraw();
+            if (prev === 'draw' && page === 'doodles') {
+                document.getElementById('add-doodle').focus({ preventScroll:true });
             }
             if (page !== prev) {
                 track('paper_open', { paper: page });
             }
         }
 
-        // Show the writings list (default sub-view of writings paper).
-        function showWritingsList() {
-            stopEssayScrollTracking();
-            document.getElementById('writings-list').classList.remove('hidden-by-essay');
-            document.getElementById('writings-essay').classList.remove('active');
-            const sheet = document.querySelector('.paper-writings .sheet');
-            if (sheet) sheet.scrollTop = 0;
+        const essayCache = new Map();
+        const manuscript = document.querySelector('.paper-writings');
+        const writingSheet = manuscript.querySelector('.sheet');
+        let essayRequest;
+        let paperLift;
+        let listScrollTop = 0;
+
+        function setReading(reading) {
+            if (reading === document.body.classList.contains('reading')) return;
+            if (reading) listScrollTop = writingSheet.scrollTop;
+            paperLift?.cancel();
+            const width = manuscript.offsetWidth;
+            const height = manuscript.offsetHeight;
+            document.body.classList.toggle('reading', reading);
+            document.getElementById('writings-list').classList.toggle('hidden-by-essay', reading);
+            document.getElementById('writings-essay').classList.toggle('active', reading);
+            writingSheet.scrollTop = reading ? 0 : listScrollTop;
+            if (reading) writingSheet.tabIndex = -1;
+            else writingSheet.removeAttribute('tabindex');
+
+            // Lay text out once at its final size. Only the compositor moves the page.
+            if (motionPreference.matches || !manuscript.classList.contains('active')) return;
+            const angle = reading ? 'var(--angle)' : '0deg';
+            const scale = width / manuscript.offsetWidth + ',' + height / manuscript.offsetHeight;
+            paperLift = manuscript.animate([
+                { transform:'translate(-50%,-50%) rotate(' + angle + ') scale(' + scale + ')' },
+                { transform:getComputedStyle(manuscript).transform }
+            ], {duration:360, easing:'cubic-bezier(.23,.7,.22,1)'});
         }
 
-        // Fetch + render an essay inline within the writings paper.
-        const essayCache = new Map();
-        async function showEssay(slug) {
-            track('essay_open', { slug });
+        function showWritingsList() {
+            essayRequest?.abort();
+            stopEssayScrollTracking();
+            setReading(false);
+        }
 
-            const list = document.getElementById('writings-list');
-            const view = document.getElementById('writings-essay');
+        async function showEssay(slug) {
+            essayRequest?.abort();
+            stopEssayScrollTracking();
+            essayRequest = new AbortController();
+            const {signal} = essayRequest;
+            track('essay_open', { slug });
             const titleEl = document.getElementById('essay-title');
             const dateEl  = document.getElementById('essay-date');
             const bodyEl  = document.getElementById('essay-body');
-
-            list.classList.add('hidden-by-essay');
-            view.classList.add('active');
-            titleEl.textContent = '...';
-            dateEl.textContent = '';
-            bodyEl.innerHTML = '';
+            titleEl.textContent = manuscript.querySelector('[data-essay="' + slug + '"] h2').textContent;
+            dateEl.textContent = 'loading…';
+            bodyEl.replaceChildren();
+            setReading(true);
+            writingSheet.scrollTop = 0;
+            // Native Page Up/Down and arrow scrolling follow the reading surface.
+            writingSheet.focus({preventScroll:true});
 
             try {
                 let parsed = essayCache.get(slug);
                 if (!parsed) {
-                    const html = await fetch(slug + '.html').then(r => r.text());
-                    const doc = new DOMParser().parseFromString(html, 'text/html');
+                    const res = await fetch(slug + '.html', {signal});
+                    if (!res.ok) throw new Error('Essay HTTP ' + res.status);
+                    const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
                     const main = doc.querySelector('main');
-                    const title = main?.querySelector('h1')?.textContent.trim() || slug;
-                    const date = main?.querySelector('h1 + p')?.textContent.trim() || '';
-                    // The essay body is the div sibling AFTER the h1+p header block.
-                    // In the source HTMLs that's the second top-level div under main.
-                    const blocks = main ? Array.from(main.children).filter(el => el.tagName === 'DIV') : [];
-                    const bodyEl2 = blocks.find(d => !d.querySelector('h1') && d.querySelector('p'));
-                    const bodyHTML = bodyEl2 ? bodyEl2.innerHTML : '';
-                    parsed = { title, date, bodyHTML };
+                    const content = Array.from(main?.children || []).find(d => !d.querySelector('h1') && d.querySelector('p'));
+                    if (!content) throw new Error('Missing manuscript');
+                    parsed = {
+                        title: main.querySelector('h1').textContent.trim(),
+                        date: main.querySelector('h1 + p')?.textContent.trim() || '',
+                        bodyHTML: content.innerHTML
+                    };
                     essayCache.set(slug, parsed);
                 }
+                if (signal.aborted) return;
                 titleEl.textContent = parsed.title;
                 dateEl.textContent = parsed.date;
                 bodyEl.innerHTML = parsed.bodyHTML;
+                startEssayScrollTracking(slug);
             } catch (err) {
-                titleEl.textContent = 'could not load';
-                bodyEl.innerHTML = '<p>sorry, this essay failed to load.</p>';
-                console.error(err);
+                if (signal.aborted) return;
+                dateEl.textContent = '';
+                const retry = document.createElement('a');
+                retry.href = '/' + slug;
+                retry.dataset.essay = slug;
+                retry.textContent = 'Try again';
+                bodyEl.append('This piece couldn’t load. ', retry);
             }
-
-            const sheet = document.querySelector('.paper-writings .sheet');
-            if (sheet) sheet.scrollTop = 0;
-            startEssayScrollTracking(slug);
         }
 
         // Sync the writings paper sub-view with the current hash (only matters
@@ -1623,8 +1920,43 @@
             // first load is kicked off at the bottom of the file.
         })();
 
+        function visit(page) {
+            if (!PAGES.includes(page)) return;
+            const next = page === 'home' ? '' : '#' + page;
+            if (location.hash !== next) {
+                history.pushState({ page, fromDesk:page === 'overview' }, '',
+                    next || location.pathname + location.search);
+            }
+            setActivePaper(page);
+            if (page === 'writings') syncWritingsView();
+            if (page === 'doodles' || page === 'overview') loadBoard();
+        }
+
+        function toggleView() {
+            if (document.body.dataset.page !== 'overview') visit('overview');
+            else if (history.state?.fromDesk) history.back();
+            else visit('home');
+        }
+
+        // Mobile Chrome can redirect a tap on a narrow strip of oak to
+        // the nearby scrollable essay. Preserve the original contact point
+        // for taps only. A scroll or pinch cancels the pointer.
+        let touchedOak = false;
+        document.addEventListener('pointerdown', e => {
+            touchedOak = e.pointerType === 'touch' && e.isPrimary &&
+                document.body.classList.contains('reading') &&
+                document.elementFromPoint(e.clientX, e.clientY)?.matches('.desktop,.room');
+        }, true);
+        document.addEventListener('pointercancel', () => { touchedOak = false; }, true);
+
         // Click handler — essay links, back-to-writings links, and pan links
         document.addEventListener('click', (e) => {
+            const oakTap = touchedOak && e.detail > 0;
+            touchedOak = false;
+            if (oakTap && e.target.closest('.paper-writings')) {
+                e.preventDefault();
+                return toggleView();
+            }
             const outbound = e.target.closest('a[href]');
             if (outbound) {
                 const href = outbound.getAttribute('href');
@@ -1648,6 +1980,24 @@
             // of being swallowed by the SPA pan.
             if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
 
+            if (camera.matches('.entering,.tumbling')) return;
+            const neighbor = e.target.matches('.paper:not(.active)') ? e.target : null;
+            if (neighbor) {
+                // A visible Draw command is a direct shortcut, even on the
+                // sliver of the board that peeks out below the portrait.
+                if (neighbor.dataset.visit === 'doodles' && document.body.dataset.page !== 'overview') {
+                    const r = document.getElementById('add-doodle').getBoundingClientRect();
+                    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+                        visit('draw');
+                        return;
+                    }
+                }
+                visit(neighbor.dataset.visit);
+                return;
+            }
+            if (e.target.matches('.station:not(.active)')) return visit('draw');
+            if (e.target === desktop || e.target.matches('.room')) return toggleView();
+
             // 1) essay link → load essay inline, update hash to #writings/<slug>
             const essayLink = e.target.closest('[data-essay]');
             if (essayLink) {
@@ -1656,7 +2006,7 @@
                 if (!ESSAY_SLUGS.includes(slug)) return;
                 const newHash = '#writings/' + slug;
                 if (location.hash !== newHash) {
-                    history.pushState({ page: 'writings', essay: slug }, '', newHash);
+                    history.pushState({ page: 'writings', essay: slug, fromList:true }, '', newHash);
                 }
                 showEssay(slug);
                 return;
@@ -1666,6 +2016,7 @@
             const backLink = e.target.closest('[data-essay-back]');
             if (backLink) {
                 e.preventDefault();
+                if (history.state?.fromList) return history.back();
                 const newHash = '#writings';
                 if (location.hash !== newHash) {
                     history.pushState({ page: 'writings', essay: null }, '', newHash);
@@ -1678,15 +2029,7 @@
             const panLink = e.target.closest('[data-pan]');
             if (panLink) {
                 e.preventDefault();
-                const page = panLink.dataset.pan;
-                if (!PAGES.includes(page)) return;
-                const newHash = page === 'home' ? '' : '#' + page;
-                if (location.hash !== newHash) {
-                    history.pushState({ page }, '', newHash || location.pathname + location.search);
-                }
-                setActivePaper(page);
-                if (page === 'writings') syncWritingsView();
-                if (page === 'doodles') loadBoard();
+                visit(panLink.dataset.pan);
                 return;
             }
         });
@@ -1699,11 +2042,19 @@
                 if (essay) showEssay(essay);
                 else showWritingsList();
             }
-            if (page === 'doodles') loadBoard();
+            if (page === 'doodles' || page === 'overview') loadBoard();
         });
 
         // ===== Cursor label on hotspots =====
         const cursorLabel = document.getElementById('cursorLabel');
+        for (const link of document.querySelectorAll('.nav-index a')) {
+            const mark = [...document.querySelectorAll('.hotspot')].find(el => el.href === link.href);
+            if (!mark) continue;
+            for (const [source, target] of [[link, mark], [mark, link]]) {
+                source.addEventListener('mouseenter', () => target.classList.add('marked'));
+                source.addEventListener('mouseleave', () => target.classList.remove('marked'));
+            }
+        }
         document.querySelectorAll('.hotspot').forEach(hotspot => {
             hotspot.addEventListener('mouseenter', () => {
                 document.body.style.cursor = 'none';
@@ -2007,7 +2358,7 @@
                 boardEl.style.height = '';
                 if (!entries.length) {
                     boardEl.innerHTML = `
-                        <button type="button" class="board-empty" aria-haspopup="dialog">
+                        <button type="button" class="board-empty">
                             <svg viewBox="0 0 105 56" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path stroke-dasharray="3 4" d="M3 47C32 57 47 24 31 25S24 55 60 32"/>
                                 <path d="M51 20 101 4 84 39 71 30 62 37 64 26Z M64 26 101 4 68 28 62 37 M68 28 71 30"/>
@@ -2079,11 +2430,12 @@
 
         // --- the drawing sheet --------------------------------------------
 
-        const overlay   = document.getElementById('draw-overlay');
         const canvas    = document.getElementById('draw-canvas');
         const ctx       = canvas.getContext('2d');
+        const doneBtn   = document.getElementById('done-btn');
+        const editBtn   = document.getElementById('edit-btn');
+        const reviewRow = document.querySelector('.draw-foot');
         const undoBtn   = document.getElementById('undo-btn');
-        const clearBtn  = document.getElementById('clear-btn');
         const pinBtn    = document.getElementById('pin-btn');
         const cancelBtn = document.getElementById('cancel-btn');
         const nameInput = document.getElementById('draw-name');
@@ -2095,14 +2447,14 @@
         let color = PALETTE[0];
         let cssSize = 0;           // canvas size in CSS px
 
-        const swatchSpacer = swatchRow.querySelector('.spacer');
         PALETTE.forEach((c, i) => {
             const b = document.createElement('button');
-            b.className = 'swatch' + (i === 0 ? ' selected' : '');
+            b.className = 'swatch';
+            b.setAttribute('aria-pressed', i === 0);
             b.style.setProperty('--c', c);
             b.dataset.color = c;
-            b.setAttribute('aria-label', 'color ' + (i + 1));
-            swatchRow.insertBefore(b, swatchSpacer);
+            b.setAttribute('aria-label', ['graphite', 'red', 'blue', 'green', 'ochre'][i]);
+            swatchRow.insertBefore(b, undoBtn);
         });
 
         swatchRow.addEventListener('click', (e) => {
@@ -2110,18 +2462,16 @@
             if (!sw) return;
             color = sw.dataset.color;
             swatchRow.querySelectorAll('.swatch').forEach(s => {
-                s.classList.toggle('selected', s === sw);
+                s.setAttribute('aria-pressed', s === sw);
             });
         });
 
         // Size the backing store to the device pixel ratio so lines are crisp.
         function sizeCanvas() {
-            const rect = canvas.getBoundingClientRect();
-            if (!rect.width) return;
-            cssSize = rect.width;
+            cssSize = canvas.clientWidth;
+            if (!cssSize) return;
             const dpr = window.devicePixelRatio || 1;
-            canvas.width = Math.round(rect.width * dpr);
-            canvas.height = Math.round(rect.width * dpr);
+            canvas.width = canvas.height = Math.round(cssSize * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             redraw();
         }
@@ -2157,34 +2507,53 @@
             if (current) drawStroke(current);
         }
 
-        function syncButtons() {
-            const has = strokes.length > 0;
-            undoBtn.disabled = !has;
-            clearBtn.disabled = !has;
-            pinBtn.disabled = !has || pinBtn.dataset.busy === '1';
+        function setReview(review) {
+            reviewRow.hidden = !review;
+            cancelBtn.hidden = review;
+            editBtn.hidden = !review;
+            swatchRow.hidden = review;
+            canvas.inert = review;
+            errorEl.textContent = '';
+            syncButtons();
         }
 
+        function syncButtons() {
+            const busy = pinBtn.dataset.busy === '1';
+            doneBtn.hidden = !reviewRow.hidden || !strokes.length;
+            doneBtn.disabled = !!current;
+            editBtn.disabled = busy;
+            undoBtn.disabled = !strokes.length || busy || !!current;
+            pinBtn.disabled = reviewRow.hidden || !strokes.length || busy || !!current;
+            nameInput.readOnly = busy;
+            pinBtn.textContent = busy ? 'pinning…' : 'pin to board';
+        }
+
+        // Undo the note's tilt around its center, including the camera's zoom.
+        let rotation;
         function pointAt(e) {
-            const rect = canvas.getBoundingClientRect();
-            const clamp = v => Math.min(Math.max(v, 0), 1);
-            return [
-                +clamp((e.clientX - rect.left) / rect.width).toFixed(3),
-                +clamp((e.clientY - rect.top) / rect.height).toFixed(3)
-            ];
+            const r = canvas.getBoundingClientRect();
+            const side = r.width / (Math.abs(rotation.a) + Math.abs(rotation.b));
+            const x = (e.clientX - r.left - r.width / 2) / side;
+            const y = (e.clientY - r.top - r.height / 2) / side;
+            const coord = v => +Math.min(Math.max(v + .5, 0), 1).toFixed(3);
+            return [coord(rotation.a*x + rotation.b*y), coord(rotation.c*x + rotation.d*y)];
         }
 
         canvas.addEventListener('pointerdown', (e) => {
+            if (!e.isPrimary || e.button !== 0 || current || pinBtn.dataset.busy === '1') return;
+            rotation = new DOMMatrix(getComputedStyle(canvas.parentElement).transform);
             if (strokes.length >= MAX_STROKES) {
                 errorEl.textContent = 'that is a lot of strokes — try pinning it up';
                 return;
             }
             canvas.setPointerCapture(e.pointerId);
             current = { c: color, w: STROKE_W, p: [pointAt(e)] };
+            syncButtons();
             redraw();
         });
 
         canvas.addEventListener('pointermove', (e) => {
-            if (!current) return;
+            if (!current || !canvas.hasPointerCapture(e.pointerId)) return;
             const p = pointAt(e);
             const last = current.p[current.p.length - 1];
             // Skip near-duplicate points; keeps the stored payload small.
@@ -2202,38 +2571,56 @@
             redraw();
         }
 
-        canvas.addEventListener('pointerup', endStroke);
-        canvas.addEventListener('pointercancel', endStroke);
+        canvas.addEventListener('lostpointercapture', endStroke);
+        canvas.addEventListener('pointerup', e => {
+            if (canvas.hasPointerCapture(e.pointerId)) endStroke();
+        });
 
-        undoBtn.addEventListener('click', () => { strokes.pop(); syncButtons(); redraw(); });
-        clearBtn.addEventListener('click', () => { strokes = []; syncButtons(); redraw(); });
+        undoBtn.addEventListener('click', () => {
+            strokes.pop();
+            errorEl.textContent = '';
+            syncButtons();
+            redraw();
+        });
+        doneBtn.addEventListener('click', () => {
+            setReview(true);
+            editBtn.focus({ preventScroll:true });
+        });
+        editBtn.addEventListener('click', () => {
+            setReview(false);
+            doneBtn.focus({ preventScroll:true });
+        });
+
+        function activateDraw(focusBack = true) {
+            loadGuard();
+            loadBoard();
+            sizeCanvas();
+            syncButtons();
+            if (focusBack) (reviewRow.hidden ? cancelBtn : editBtn).focus({ preventScroll:true });
+        }
 
         function openDraw() {
-            loadGuard();
-            strokes = [];
-            current = null;
-            errorEl.textContent = '';
-            pinBtn.dataset.busy = '0';
-            pinBtn.textContent = 'pin it up';
-            overlay.classList.add('open');
-            // Layout has to settle before the canvas can be measured.
-            requestAnimationFrame(sizeCanvas);
-            syncButtons();
+            history.pushState({ page:'draw', fromBoard:true }, '', '#draw');
+            setActivePaper('draw');
         }
 
         function closeDraw() {
-            overlay.classList.remove('open');
+            if (document.body.dataset.page !== 'draw') return;
+            if (history.state?.fromBoard) return history.back();
+            history.replaceState({ page:'doodles' }, '', '#doodles');
+            setActivePaper('doodles');
+            loadBoard();
         }
 
         document.getElementById('add-doodle').addEventListener('click', openDraw);
         cancelBtn.addEventListener('click', closeDraw);
-        overlay.addEventListener('click', (e) => { if (e.target === overlay) closeDraw(); });
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && overlay.classList.contains('open') &&
-                !penanceRun) closeDraw();
+            if (e.key !== 'Escape' || penanceRun || document.body.dataset.page !== 'draw') return;
+            if (reviewRow.hidden) closeDraw();
+            else editBtn.click();
         });
         window.addEventListener('resize', () => {
-            if (overlay.classList.contains('open')) sizeCanvas();
+            if (document.body.dataset.page === 'draw') sizeCanvas();
         });
 
         // ===== Doodle guard =====
@@ -2243,7 +2630,7 @@
         // github.com/studiomoniker/quickdraw-appendix) with Google Quick,
         // Draw! drawings as negatives. The forward pass is hand-rolled below
         // — four conv/pool blocks and a dense head need no ML runtime.
-        // Weights lazy-load the first time the draw overlay opens, and the
+        // Weights lazy-load the first time the drawing station opens, and the
         // whole thing fails open: no weights or a thrown error never blocks
         // an innocent pin.
         const GUARD_URL = 'assets/doodle-guard.bin';
@@ -2403,8 +2790,8 @@
         // ===== Penance =====
         // A conviction doesn't get an error message, it gets a ceremony:
         // blackout, sentencing, and three typed lines before the offender
-        // is released to draw something wholesome. Escapable only by
-        // leaving the page.
+        // is released to draw something wholesome. Editing exits without
+        // publishing, so a false positive never costs someone their drawing.
         const penanceEl = document.getElementById('penance');
         const penanceCard = document.getElementById('penance-card');
         const penanceLine = document.getElementById('penance-line');
@@ -2414,10 +2801,22 @@
         const penanceYes = document.getElementById('penance-yes');
         const penanceNo = document.getElementById('penance-no');
         const PENANCE_TEXT = "i will not draw penises on harry's website";
-        let penanceRun = false;
+        let penanceRun = null;
         let penanceAsking = false;
 
-        const pWait = ms => new Promise(r => setTimeout(r, ms));
+        // Every step, including typing and waiting for a choice, is cancellable.
+        function penanceStep(start) {
+            const signal = penanceRun.signal;
+            return new Promise((resolve, reject) => {
+                const cancel = () => reject(signal.reason);
+                signal.addEventListener('abort', cancel, {once:true});
+                start(value => {
+                    signal.removeEventListener('abort', cancel);
+                    resolve(value);
+                }, signal);
+            });
+        }
+        const pWait = ms => penanceStep(resolve => setTimeout(resolve, ms));
         // Reduced motion collapses the fades but keeps the ritual.
         const pT = ms => (matchMedia('(prefers-reduced-motion: reduce)').matches
             ? Math.min(ms, 150) : ms);
@@ -2432,7 +2831,7 @@
         }
 
         function penanceTypeLine() {
-            return new Promise(resolve => {
+            return penanceStep((resolve, signal) => {
                 penanceLine.innerHTML = '';
                 const chars = [];
                 for (const ch of PENANCE_TEXT) {
@@ -2477,16 +2876,16 @@
                 const onInput = () => {
                     const v = penanceInput.value;
                     penanceInput.value = '';
-                    for (const ch of v) advance(ch);
+                    for (const ch of v) if (i < chars.length) advance(ch);
                 };
-                penanceInput.addEventListener('input', onInput);
+                penanceInput.addEventListener('input', onInput, {signal});
             });
         }
 
         // The one question with a way out. "no" sends the offender back to
         // the top; only "yes" reaches the flower.
         function penanceAsk(question) {
-            return new Promise(resolve => {
+            return penanceStep((resolve, signal) => {
                 penanceAsking = true;
                 penanceInput.blur();          // drop the mobile keyboard
                 penanceCard.textContent = question;
@@ -2512,9 +2911,9 @@
                     finish(k === 'y');
                 };
 
-                penanceYes.addEventListener('click', onYes);
-                penanceNo.addEventListener('click', onNo);
-                document.addEventListener('keydown', onKey, true);
+                penanceYes.addEventListener('click', onYes, {signal});
+                penanceNo.addEventListener('click', onNo, {signal});
+                document.addEventListener('keydown', onKey, {capture:true,signal});
             });
         }
 
@@ -2523,18 +2922,40 @@
         // exception — they need the tap themselves.
         penanceEl.addEventListener('pointerdown', (e) => {
             if (!penanceRun || penanceAsking) return;
-            if (e.target.closest('.penance-choice')) return;
+            if (e.target.closest('.penance-choice, #penance-exit')) return;
             e.preventDefault();
             penanceInput.focus({ preventScroll: true });
         });
         // The sentence is typed, not pasted.
         penanceInput.addEventListener('paste', e => e.preventDefault());
 
+        document.getElementById('penance-exit').addEventListener('click', () => penanceRun?.abort());
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') penanceRun?.abort();
+        });
+
         async function runPenance() {
-            if (penanceRun) return;
-            penanceRun = true;
+            if (penanceRun || document.body.dataset.page !== 'draw') return;
+            penanceRun = new AbortController();
             track('penance_started', {});
+            penanceEl.inert = false;
             penanceEl.classList.add('open');
+            try {
+                await ceremony();
+            } catch (error) {
+                if (!penanceRun.signal.aborted) throw error;
+            } finally {
+                penanceEl.inert = true;
+                penanceEl.classList.remove('open');
+                penanceEl.querySelectorAll('.show').forEach(el => el.classList.remove('show'));
+                penanceRun = null;
+                penanceAsking = false;
+                setReview(false);
+                if (strokes.length) errorEl.textContent = 'couldn’t pin this one — try changing the drawing';
+            }
+        }
+
+        async function ceremony() {
             await pWait(pT(1000) + pT(900));        // blackout, then a beat
 
             // Three lines, then the question. Answer "no" and the whole
@@ -2560,10 +2981,6 @@
             strokes = [];
             current = null;
             redraw();
-            syncButtons();
-            errorEl.textContent = '';
-            penanceEl.classList.remove('open');
-            penanceRun = false;
             track('penance_completed', { rounds });
         }
 
@@ -2578,8 +2995,7 @@
             }
 
             pinBtn.dataset.busy = '1';
-            pinBtn.disabled = true;
-            pinBtn.textContent = 'pinning…';
+            syncButtons();
             errorEl.textContent = '';
 
             try {
@@ -2587,7 +3003,6 @@
                 if (score >= GUARD_THRESHOLD) {
                     track('doodle_blocked', { score: +score.toFixed(3) });
                     pinBtn.dataset.busy = '0';
-                    pinBtn.textContent = 'pin it up';
                     syncButtons();
                     runPenance();
                     return;
@@ -2618,6 +3033,11 @@
                     strokeCount: strokes.length,
                     named: Boolean(row.name)
                 });
+                strokes = [];
+                nameInput.value = '';
+                pinBtn.dataset.busy = '0';
+                setReview(false);
+                redraw();
                 closeDraw();
 
                 const empty = boardEl.querySelector('.board-empty, .board-status');
@@ -2632,13 +3052,14 @@
                     boardEl.appendChild(entry.el);
                     repack(entries);
                     entry.el.classList.add('fresh');
-                    entry.el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                    document.dispatchEvent(new CustomEvent('doodle-pinned', {detail:{element:entry.el}}));
+                    const sheet = document.getElementById('board-sheet');
+                    sheet.scrollTop = boardEl.offsetTop + entry.el.offsetTop - sheet.clientHeight / 2;
                 }
             } catch (err) {
                 console.error(err);
                 errorEl.textContent = 'could not pin that up — try again';
                 pinBtn.dataset.busy = '0';
-                pinBtn.textContent = 'pin it up';
                 syncButtons();
             }
         });
@@ -2718,11 +3139,20 @@
             noise.start(t);    noise.stop(t + dur);
         }
 
-        document.getElementById('secret').addEventListener('click', fart);
+        // A second tap on the secret button sends the room spinning.
+        let lastSecret = -Infinity;
+        document.getElementById('secret').addEventListener('click', () => {
+            const now = performance.now();
+            if (!motionPreference.matches && now - lastSecret < 480) {
+                stopCamera();
+                camera.classList.add('tumbling');
+            } else fart();
+            lastSecret = now;
+        });
 
-        // Deep link straight to #doodles — load now that the board's state
-        // above has been initialized.
-        if (document.body.dataset.page === 'doodles') loadBoard();
+        // Deep links can now use the initialized board and drawing state.
+        if (['doodles','overview'].includes(document.body.dataset.page)) loadBoard();
+        if (document.body.dataset.page === 'draw') activateDraw(false);
 
         // The optional pet never competes with the opening scene for bandwidth.
         window.addEventListener('load', () => {

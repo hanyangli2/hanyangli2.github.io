@@ -45,8 +45,8 @@ async function geometry(browser,url) {
                 })
             }));
             assert.equal(papers.length,6);
-            assert.equal(await page.locator('.world .paper:not([inert])').count(),1);
-            assert.ok(await page.locator('.paper-'+name+':not([inert])').isVisible());
+            assert.equal(await page.locator('.world .paper.active > :not([inert])').count(),1);
+            assert.ok(await page.locator('.paper-'+name+'.active > :not([inert])').isVisible());
             assert.ok(Math.abs(scale-(profile.pinch||1))<.01);
             const active = papers.find(p=>p.name===name);
             const unit = active.width/560;

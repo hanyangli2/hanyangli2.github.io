@@ -16,6 +16,18 @@ function createServer() {
     const doodles = [];
     return http.createServer(async (req,res) => {
         const pathname = req.url.split('?')[0];
+        if (pathname === '/ideas') {
+            res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+            return res.end(await fs.readFile(path.join(__dirname,'ideas.html')));
+        }
+        if (pathname === '/phone') {
+            res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+            return res.end(`<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
+                <title>Desk · phone preview</title>
+                <style>body{margin:0;background:#262322;display:grid;place-items:center;height:100dvh}
+                iframe{border:none;width:min(390px,100vw);height:min(844px,100dvh)}</style>
+                <iframe title="Desk on a phone" src="/"></iframe>`);
+        }
         const file = pathname === '/' ? 'index.html' : pathname.slice(1);
         if (file === 'api/doodles') {
             res.setHeader('Content-Type','application/json');

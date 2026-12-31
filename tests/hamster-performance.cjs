@@ -7,7 +7,7 @@ const http = require('node:http');
 const path = require('node:path');
 const rounds = Number(process.env.ROUNDS || 3);
 const types = {'.html':'text/html', '.js':'text/javascript', '.webp':'image/webp',
-    '.jpeg':'image/jpeg', '.ttf':'font/ttf', '.png':'image/png', '.jpg':'image/jpeg'};
+    '.jpeg':'image/jpeg', '.ttf':'font/ttf', '.png':'image/png', '.jpg':'image/jpeg', '.css':'text/css'};
 const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
@@ -300,7 +300,54 @@ async function checkSchedule(browser,url) {
     console.log('PASS timed walk, weighted rest and round trip');
 }
 
+async function checkContext(browser,url) {
+    for(const route of ['home','doodles','draw','writings/the-carousel']) {
+        const investigate=route==='home'||route==='doodles';
+        const page=await browser.newPage({viewport:investigate ?
+            {width:1280,height:800} : {width:390,height:844}});
+        await page.route('**/rest/v1/doodles*',route=>route.fulfill({json:[]}));
+        await page.addInitScript(()=>{Math.random=()=>.6});
+        await page.goto(url+'#'+route);
+        const pet=page.locator('.hamster');
+        await pet.waitFor({state:'visible',timeout:6000});
+        if (investigate) {
+            // Make the next leg head towards the pencil or a newly pinned sketch.
+            await pet.evaluate(el=>{
+                const turns=[.995,.995,.995];
+                Math.random=()=>turns.shift() ?? .01;
+                if(document.body.dataset.page==='doodles'){
+                    const element=document.createElement('div');
+                    element.style.cssText='position:absolute;left:45%;top:45%;width:10%;height:10%';
+                    document.querySelector('.paper-doodles').append(element);
+                    document.dispatchEvent(new CustomEvent('doodle-pinned',{detail:{element}}));
+                }
+            });
+            for(let i=0;i<2;i++){
+                await pet.evaluate(el=>{
+                    for(const a of el.getAnimations({subtree:true})) a.finish();
+                });
+                await page.waitForTimeout(300);
+            }
+            await page.waitForSelector('.hamster[data-action="sniff"]',{timeout:2200});
+        } else {
+            assert.ok(await pet.evaluate(el=>{
+                const area=document.querySelector('.station.active,.paper-writings.active');
+                const scale=el.getBoundingClientRect().width/el.offsetWidth;
+                const path=el.getAnimations().find(a=>a.effect.getKeyframes().length>2);
+                return path.effect.getKeyframes().every(f=>{
+                    const m=new DOMMatrix(f.transform);
+                    return Math.abs((m.e+40)*scale-area.offsetLeft)>area.offsetWidth/2 ||
+                        Math.abs((m.f+40)*scale-area.offsetTop)>area.offsetHeight/2;
+                });
+            }), 'walk avoids '+route);
+        }
+        console.log('PASS contextual walk',route);
+        await page.close();
+    }
+}
+
 async function checkFallbacks(browser, url) {
+    await checkContext(browser,url);
     await checkSchedule(browser,url);
     await Promise.all([false,true].map(mobile=>checkActions(browser,url,mobile)));
     for (const mobile of [false,true]) await checkKicks(browser,url,mobile);

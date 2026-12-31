@@ -1,0 +1,74 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doodle studies</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#242321;color:#faf6eb;font:14px system-ui;display:flex;flex-direction:column;height:100dvh}
+nav{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px;flex-wrap:wrap}
+button{border:none;color:inherit;background:none;font:inherit;cursor:pointer;padding:9px 13px;border-radius:6px}
+button:hover{background:#ffffff16}
+button[aria-pressed=true]{background:#fff4cc;color:#302319}
+#phone{margin-left:20px;border:1px solid #ffffff40}
+main{display:grid;flex:1;min-height:0;place-items:center}
+iframe{border:0;width:100%;height:100%}
+.phone iframe{max-width:390px;max-height:844px}
+@media(max-width:580px){button{padding:9px 6px;font-size:12px}#phone{display:none}}
+</style>
+<nav aria-label="Compare local designs">
+<button data-mode="a">A · Anonymous</button>
+<button data-mode="b">B · Review</button>
+<button data-mode="c">C · Add name</button>
+<button id="phone" aria-pressed="false">Phone</button>
+</nav>
+<main><iframe title="Local drawing test"></iframe></main>
+<script>
+const frame=document.querySelector('iframe');
+const buttons=[...document.querySelectorAll('[data-mode]')];
+const phone=document.querySelector('#phone');
+let mode=buttons.find(b=>b.dataset.mode===location.hash.slice(1))?.dataset.mode || 'b';
+let refresh=()=>{};
+function choose(next){
+    mode=next;
+    history.replaceState({},'','#'+mode);
+    for(const b of buttons)b.setAttribute('aria-pressed',b.dataset.mode===mode);
+    refresh();
+}
+for(const b of buttons)b.onclick=()=>choose(b.dataset.mode);
+phone.onclick=()=>phone.setAttribute('aria-pressed',document.body.classList.toggle('phone'));
+frame.onload=()=>{
+    const doc=frame.contentDocument;
+    if(!doc.querySelector('.station'))return;
+    const get=s=>doc.querySelector(s);
+    const station=get('.station'),done=get('#done-btn'),edit=get('#edit-btn');
+    const shortcuts=doc.createElement('div');
+    shortcuts.className='draw-foot';
+    shortcuts.style.marginTop='10px';
+    shortcuts.innerHTML='<button>+ add name</button><input maxlength="24" placeholder="name (optional)" aria-label="Name (optional)" hidden><button class="post">pin to board</button>';
+    station.append(shortcuts);
+    const [add,name,pin]=shortcuts.children;
+    const style=doc.createElement('style');
+    style.textContent='.station.single-step #done-btn {visibility:hidden}';
+    doc.head.append(style);
+    function update(){
+        station.classList.toggle('single-step',mode!=='b');
+        shortcuts.hidden=mode==='b'||done.hidden;
+        add.hidden=mode!=='c'||!name.hidden;
+        pin.disabled=done.disabled;
+    }
+    add.onclick=()=>{name.hidden=false;update();name.focus({preventScroll:true})};
+    pin.onclick=()=>{
+        done.click();
+        get('#draw-name').value=mode==='a'?'':name.value;
+        get('#pin-btn').click();
+    };
+    refresh=()=>{
+        if(!edit.hidden&&!edit.disabled)edit.click();
+        name.hidden=mode!=='c'||!name.value;
+        update();
+    };
+    new MutationObserver(update).observe(done,{attributes:true});
+    choose(mode);
+};
+if (['localhost','127.0.0.1'].includes(location.hostname)) frame.src='/?hamster=off#draw';
+</script>

@@ -1,5 +1,13 @@
 # Warm oak desk preview
 
+## Exploring the desk
+
+Open the root URL or use `/phone` for a phone-sized frame. Tap the oak to pull back and again to return. At `/#overview`, choose any sheet or the sticky note. A neighboring sheet also works when only a corner is visible. The pencil and the exposed Draw command lead straight to the note. The hidden button on the portrait still makes a sound. A double tap triggers the old room tumble when motion is enabled.
+
+Use `node tests/desk-tour.cjs` for the main route checks, `node tests/reader.cjs` for articles, and `node tests/draw.cjs` for the two-step drawing flow. Each runs against an isolated in-memory board. The phone frame is a layout preview. The Chrome tests also emulate touch input.
+
+## Running locally
+
 Run `node oak-preview/server.cjs` from the project root. Visit [the preview](http://127.0.0.1:4174/) or [the version without the hamster](http://127.0.0.1:4174/?hamster=off). The oak desk is part of the homepage. [Showcase mode](http://127.0.0.1:4174/?hamster=showcase) cycles through the resting, scratching, flipping, carrot, poop and paper-nibbling animations on localhost. [Cleanup preview](http://127.0.0.1:4174/?hamster=cleanup) starts with the spiral so its cleanup can be tried immediately. Normal walks last 8–20 seconds. At each stop the hamster has a 50% chance of quiet rest. Other stops include scratching, flipping, digging for carrots, paper nibbling near a sheet edge and a 1% chance of poop. Rests last 5–30 seconds with a median of 6.56 seconds. The hamster roams across the six papers independently of camera pans. Offscreen walks and naps continue until the tab is hidden or reduced motion is enabled. Nibbles leave up to two small notches per sheet until reload. Normal mode allows a bite at most once every 90 seconds, only near a fresh edge. A single spiral stays on the desk until cleaned up or reloaded. The hamster and the spiral share a 58-degree camera elevation. Rebuild the sprite atlas with python tools/render-hamster.py after any change to elevationDegrees. The pencil and spiral are procedural 3D models in assets/desk-models.js, rendered once on small canvases. The live site is unchanged. Doodles are stored in memory and disappear when the server stops.
 
 ## Layout
